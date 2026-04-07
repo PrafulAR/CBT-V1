@@ -1,0 +1,45 @@
+﻿@{
+    ViewData["Title"] = "CBT System";
+}
+
+<div class="container py-4">
+    <div class="p-4 p-md-5 mb-4 rounded-3 bg-body-tertiary border">
+        <div class="container-fluid py-3">
+            <h1 class="display-6 mb-2">Computer Based Test (CBT) System v1.0</h1>
+            <p class="mb-0 text-muted">Offline LAN CBT portal (Admin / Learning / Examination / Results / Analysis).</p>
+        </div>
+    </div>
+
+    <div class="row g-3">
+        <div class="col-md-4">
+            <div class="card h-100 shadow-sm">
+                <div class="card-body">
+                    <h5 class="card-title">Administrator Menu</h5>
+                    <p class="card-text text-muted">Manage hierarchy, question bank, approvals, backup/restore.</p>
+                    <a class="btn btn-primary" href="/admin/login">Admin Login</a>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card h-100 shadow-sm">
+                <div class="card-body">
+                    <h5 class="card-title">Student / Learning Menu</h5>
+                    <p class="card-text text-muted">Register, login and take self-paced learning tests.</p>
+                    <div class="d-flex gap-2">
+                        <a class="btn btn-outline-primary" href="/student/register">Register</a>
+                        <a class="btn btn-primary" href="/student/login">Student Login</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card h-100 shadow-sm">
+                <div class="card-body">
+                    <h5 class="card-title">Examination / Results / Analysis</h5>
+                    <p class="card-text text-muted">Start exams, view results and analytics (after login).</p>
+                    <span class="badge text-bg-secondary">Coming next modules</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

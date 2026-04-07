@@ -1,0 +1,106 @@
+using System.Security.Claims;
+using CBT.Web.Data;
+using CBT.Web.Data.Entities;
+using CBT.Web.Services;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+
+namespace CBT.Web.Controllers.Student;
+
+[Route("student")]
+public sealed class AuthController : Controller
+{
+    private readonly CbtDbContext _db;
+    private readonly PasswordService _passwords;
+
+    public AuthController(CbtDbContext db, PasswordService passwords)
+    {
+        _db = db;
+        _passwords = passwords;
+    }
+
+    [HttpGet("register")]
+    [AllowAnonymous]
+    public IActionResult Register() => View();
+
+    public sealed record RegisterRequest(string FullName, string Username, string Password);
+
+    [HttpPost("register")]
+    [AllowAnonymous]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> RegisterPost([FromForm] RegisterRequest req)
+    {
+        var username = (req.Username ?? "").Trim();
+        if (string.IsNullOrWhiteSpace(req.FullName) || string.IsNullOrWhiteSpace(username) || string.IsNullOrWhiteSpace(req.Password))
+        {
+            ModelState.AddModelError("", "All fields are required.");
+            return View("Register");
+        }
+
+        var exists = await _db.Students.AnyAsync(s => s.Username == username);
+        if (exists)
+        {
+            ModelState.AddModelError("", "Username already exists.");
+            return View("Register");
+        }
+
+        var (hash, salt) = _passwords.HashPassword(req.Password);
+        _db.Students.Add(new CBT.Web.Data.Entities.Student
+        {
+            FullName = req.FullName.Trim(),
+            Username = username,
+            PasswordHash = hash,
+            PasswordSalt = salt,
+            IsActive = true,
+            CreatedAtUtc = DateTime.UtcNow
+        });
+        await _db.SaveChangesAsync();
+        return RedirectToAction("Login");
+    }
+
+    [HttpGet("login")]
+    [AllowAnonymous]
+    public IActionResult Login() => View();
+
+    public sealed record LoginRequest(string Username, string Password);
+
+    [HttpPost("login")]
+    [AllowAnonymous]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> LoginPost([FromForm] LoginRequest req)
+    {
+        var username = (req.Username ?? "").Trim();
+        var student = await _db.Students.SingleOrDefaultAsync(s => s.Username == username && s.IsActive);
+        if (student is null || !_passwords.Verify(req.Password ?? "", student.PasswordHash, student.PasswordSalt))
+        {
+            ModelState.AddModelError("", "Invalid username or password.");
+            return View("Login");
+        }
+
+        student.LastLoginAtUtc = DateTime.UtcNow;
+        await _db.SaveChangesAsync();
+
+        var claims = new List<Claim>
+        {
+            new("sub", student.StudentId.ToString()),
+            new("role", "student"),
+            new("name", student.FullName)
+        };
+
+        var identity = new ClaimsIdentity(claims, "StudentCookie");
+        await HttpContext.SignInAsync("StudentCookie", new ClaimsPrincipal(identity));
+        return Redirect("/");
+    }
+
+    [HttpPost("logout")]
+    [Authorize(Policy = "StudentOnly")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Logout()
+    {
+        await HttpContext.SignOutAsync("StudentCookie");
+        return Redirect("/");
+    }
+}
+
