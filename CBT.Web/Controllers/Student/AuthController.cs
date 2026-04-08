@@ -23,7 +23,7 @@ public sealed class AuthController : Controller
 
     [HttpGet("register")]
     [AllowAnonymous]
-    public IActionResult Register() => View();
+    public IActionResult Register() => View("~/Views/Student/Auth/Register.cshtml");
 
     public sealed record RegisterRequest(string FullName, string Username, string Password);
 
@@ -32,18 +32,18 @@ public sealed class AuthController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> RegisterPost([FromForm] RegisterRequest req)
     {
-        var username = (req.Username ?? "").Trim();
+        var username = (req.Username ?? "").Trim().ToLowerInvariant();
         if (string.IsNullOrWhiteSpace(req.FullName) || string.IsNullOrWhiteSpace(username) || string.IsNullOrWhiteSpace(req.Password))
         {
             ModelState.AddModelError("", "All fields are required.");
-            return View("Register");
+            return View("~/Views/Student/Auth/Register.cshtml");
         }
 
         var exists = await _db.Students.AnyAsync(s => s.Username == username);
         if (exists)
         {
             ModelState.AddModelError("", "Username already exists.");
-            return View("Register");
+            return View("~/Views/Student/Auth/Register.cshtml");
         }
 
         var (hash, salt) = _passwords.HashPassword(req.Password);
@@ -57,12 +57,13 @@ public sealed class AuthController : Controller
             CreatedAtUtc = DateTime.UtcNow
         });
         await _db.SaveChangesAsync();
+        TempData["StudentSuccess"] = "Registration successful. Please login.";
         return RedirectToAction("Login");
     }
 
     [HttpGet("login")]
     [AllowAnonymous]
-    public IActionResult Login() => View();
+    public IActionResult Login() => View("~/Views/Student/Auth/Login.cshtml");
 
     public sealed record LoginRequest(string Username, string Password);
 
@@ -71,12 +72,12 @@ public sealed class AuthController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> LoginPost([FromForm] LoginRequest req)
     {
-        var username = (req.Username ?? "").Trim();
+        var username = (req.Username ?? "").Trim().ToLowerInvariant();
         var student = await _db.Students.SingleOrDefaultAsync(s => s.Username == username && s.IsActive);
         if (student is null || !_passwords.Verify(req.Password ?? "", student.PasswordHash, student.PasswordSalt))
         {
             ModelState.AddModelError("", "Invalid username or password.");
-            return View("Login");
+            return View("~/Views/Student/Auth/Login.cshtml");
         }
 
         student.LastLoginAtUtc = DateTime.UtcNow;
@@ -91,7 +92,7 @@ public sealed class AuthController : Controller
 
         var identity = new ClaimsIdentity(claims, "StudentCookie");
         await HttpContext.SignInAsync("StudentCookie", new ClaimsPrincipal(identity));
-        return Redirect("/");
+        return RedirectToAction("Index", "Portal");
     }
 
     [HttpPost("logout")]

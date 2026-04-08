@@ -8,6 +8,11 @@
             <h3 class="mb-1">Student Login</h3>
             <p class="text-muted mb-4">Login to take learning tests, exams and view results.</p>
 
+            @if (TempData["StudentSuccess"] is string okMsg)
+            {
+                <div class="alert alert-success">@okMsg</div>
+            }
+
             @if (!ViewData.ModelState.IsValid)
             {
                 <div class="alert alert-danger">

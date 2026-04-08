@@ -9,6 +9,6 @@ public sealed class DashboardController : Controller
 {
     [HttpGet("")]
     [HttpGet("dashboard")]
-    public IActionResult Index() => View();
+    public IActionResult Index() => View("~/Views/Admin/Dashboard/Index.cshtml");
 }
 

@@ -1,0 +1,21 @@
+@{
+    ViewData["Title"] = "Student Portal";
+}
+
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <h2 class="mb-0">Student Portal</h2>
+            <div class="text-muted small">Logged in as @User.FindFirst("name")?.Value</div>
+        </div>
+        <form method="post" action="/student/logout">
+            @Html.AntiForgeryToken()
+            <button class="btn btn-outline-danger" type="submit">Logout</button>
+        </form>
+    </div>
+
+    <div class="alert alert-success">
+        Login successful. You can now access Learning Tests, Examinations, Results, and Analysis modules.
+    </div>
+</div>
+

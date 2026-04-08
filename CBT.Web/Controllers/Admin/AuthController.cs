@@ -22,7 +22,7 @@ public sealed class AuthController : Controller
 
     [HttpGet("login")]
     [AllowAnonymous]
-    public IActionResult Login() => View();
+    public IActionResult Login() => View("~/Views/Admin/Auth/Login.cshtml");
 
     public sealed record LoginRequest(string Username, string Password);
 
@@ -36,7 +36,7 @@ public sealed class AuthController : Controller
         if (admin is null || !_passwords.Verify(req.Password ?? "", admin.PasswordHash, admin.PasswordSalt))
         {
             ModelState.AddModelError("", "Invalid username or password.");
-            return View("Login");
+            return View("~/Views/Admin/Auth/Login.cshtml");
         }
 
         admin.LastLoginAtUtc = DateTime.UtcNow;
