@@ -1,0 +1,41 @@
+@model IEnumerable<CBT.Web.Data.Entities.Student>
+@{
+    ViewData["Title"] = "Student Access Control";
+    var branchMap = ViewBag.BranchMap as IDictionary<int, string> ?? new Dictionary<int, string>();
+}
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="mb-0">Student Access Control</h2>
+        <a class="btn btn-outline-secondary" href="/faculty/dashboard">Return to Dashboard</a>
+    </div>
+    @if (TempData["FacultyOk"] is string ok)
+    {
+        <div class="alert alert-success">@ok</div>
+    }
+    <div class="card p-3">
+        <table class="table table-sm">
+            <thead><tr><th>ID</th><th>Name</th><th>Username</th><th>Branch</th><th>Status</th><th>Action</th></tr></thead>
+            <tbody>
+            @foreach (var s in Model)
+            {
+                <tr>
+                    <td>@s.StudentId</td>
+                    <td>@s.FullName</td>
+                    <td>@s.Username</td>
+                    <td>@(s.BranchId.HasValue && branchMap.ContainsKey(s.BranchId.Value) ? branchMap[s.BranchId.Value] : "-")</td>
+                    <td>@(s.IsActive ? "Active" : "Revoked")</td>
+                    <td>
+                        <form method="post" action="/faculty/students/@s.StudentId/toggle-access">
+                            @Html.AntiForgeryToken()
+                            <button class="btn btn-sm @(s.IsActive ? "btn-outline-danger" : "btn-outline-success")"
+                                    data-confirm="@(s.IsActive ? "Are you sure you want to revoke this student's access?" : "Are you sure you want to restore this student's access?")">
+                                @(s.IsActive ? "Revoke Access" : "Restore Access")
+                            </button>
+                        </form>
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</div>

@@ -1,0 +1,26 @@
+@model dynamic
+@{
+    ViewData["Title"] = "Result Detail";
+}
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="mb-0">Result - Test #@Model.TestId</h2>
+        <a href="/student/portal" class="btn btn-outline-secondary">Return to Dashboard</a>
+    </div>
+    @{
+        var totalQuestions = (int)Model.TotalQuestions;
+        var percentage = totalQuestions == 0 ? 0 : ((double)Model.Score * 100.0 / totalQuestions);
+        var isPass = percentage >= 36.0;
+    }
+    <div class="card p-3">
+        <div>Mode: <strong>@Model.Mode</strong></div>
+        <div>Score: <strong>@Model.Score</strong> out of <strong>@Model.TotalQuestions</strong> (@Math.Round(percentage, 2)%)</div>
+        <div>Status: <strong class="@(isPass ? "text-success" : "text-danger")">@(isPass ? "Pass" : "Fail")</strong></div>
+        <div>Correct: <strong>@Model.CorrectCount</strong></div>
+        <div>Wrong: <strong>@Model.WrongCount</strong></div>
+        <div>Unattempted: <strong>@Model.UnattemptedCount</strong></div>
+        <div>Time Taken: <strong>@Model.TimeTakenSeconds sec</strong></div>
+    </div>
+    <a href="/student/results" class="btn btn-outline-secondary mt-3">Back to History</a>
+</div>
+

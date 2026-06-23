@@ -1,0 +1,35 @@
+@model IEnumerable<CBT.Web.Data.Entities.Student>
+@{
+    ViewData["Title"] = "Enrolled Students";
+    var branchMap = ViewBag.BranchMap as IDictionary<int, string> ?? new Dictionary<int, string>();
+}
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="mb-0">Enrolled Students</h2>
+        <a class="btn btn-outline-secondary" href="/faculty/dashboard">Return to Dashboard</a>
+    </div>
+    @if (TempData["FacultyOk"] is string ok)
+    {
+        <div class="alert alert-success">@ok</div>
+    }
+    <div class="card p-3">
+        <table class="table table-sm">
+            <thead><tr><th>ID</th><th>Name</th><th>Username</th><th>Branch</th><th>Status</th><th>Analysis</th></tr></thead>
+            <tbody>
+            @foreach (var s in Model)
+            {
+                <tr>
+                    <td>@s.StudentId</td>
+                    <td>@s.FullName</td>
+                    <td>@s.Username</td>
+                    <td>@(s.BranchId.HasValue && branchMap.ContainsKey(s.BranchId.Value) ? branchMap[s.BranchId.Value] : "-")</td>
+                    <td>@(s.IsActive ? "Active" : "Revoked")</td>
+                    <td>
+                        <a class="btn btn-sm btn-outline-primary" href="/faculty/students/@s.StudentId/performance">View Performance</a>
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</div>

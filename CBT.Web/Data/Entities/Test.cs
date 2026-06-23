@@ -3,6 +3,7 @@ namespace CBT.Web.Data.Entities;
 public sealed class Test
 {
     public long TestId { get; set; }
+    public long? ScheduledTestId { get; set; }
     public int StudentId { get; set; }
 
     public string Mode { get; set; } = "Learning"; // Learning|Exam

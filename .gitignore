@@ -20,3 +20,21 @@
 Thumbs.db
 Desktop.ini
 
+## Local runtime / tooling
+.dotnet-home/
+**/cbt.db
+**/cbt.db-*
+
+## Publish & installer output
+publish/
+**/publish/
+installer-output/
+
+## Backups (local copies only)
+backups/
+**/backups/
+
+## Personal / sensitive files (do not commit)
+**/my aadhaar*
+**/*aadhaar*
+

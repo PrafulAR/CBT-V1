@@ -1,0 +1,98 @@
+@using CBT.Web.Data.Entities
+@{
+    ViewData["Title"] = "Enrolled Users";
+    var students = ViewBag.Students as IEnumerable<Student> ?? Enumerable.Empty<Student>();
+    var facultyUsers = ViewBag.FacultyUsers as IEnumerable<UserAccount> ?? Enumerable.Empty<UserAccount>();
+    var guestUsers = ViewBag.GuestUsers as IEnumerable<UserAccount> ?? Enumerable.Empty<UserAccount>();
+    var branchMap = ViewBag.BranchMap as IDictionary<int, string> ?? new Dictionary<int, string>();
+    var facultyRoleStatus = ViewBag.FacultyRoleStatus as IDictionary<int, bool> ?? new Dictionary<int, bool>();
+    var guestRoleStatus = ViewBag.GuestRoleStatus as IDictionary<int, bool> ?? new Dictionary<int, bool>();
+}
+
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="mb-0">Enrolled Users</h2>
+        <a class="btn btn-outline-secondary" href="/admin/manage">Return to Dashboard</a>
+    </div>
+    @if (TempData["AdminOk"] is string ok)
+    {
+        <div class="alert alert-success">@ok</div>
+    }
+    @if (TempData["AdminError"] is string err)
+    {
+        <div class="alert alert-danger">@err</div>
+    }
+
+    <div class="card p-3 mb-3">
+        <h5>Students</h5>
+        <div style="max-height:320px; overflow:auto;">
+            <table class="table table-sm">
+                <thead><tr><th>Id</th><th>Name</th><th>Reg No</th><th>Username</th><th>Email</th><th>Phone</th><th>Branch</th><th>Status</th><th>Created</th></tr></thead>
+                <tbody>
+                @foreach (var s in students)
+                {
+                    <tr>
+                        <td>@s.StudentId</td>
+                        <td>@s.FullName</td>
+                        <td>@s.RegistrationNo</td>
+                        <td>@s.Username</td>
+                        <td>@s.Email</td>
+                        <td>@s.Phone</td>
+                        <td>@(s.BranchId.HasValue && branchMap.ContainsKey(s.BranchId.Value) ? branchMap[s.BranchId.Value] : "-")</td>
+                        <td>@(s.IsActive ? "Active" : "Inactive")</td>
+                        <td>@s.CreatedAtUtc.ToLocalTime().ToString("dd MMM yyyy hh:mm tt")</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="card p-3 mb-3">
+        <h5>Faculty</h5>
+        <div style="max-height:320px; overflow:auto;">
+            <table class="table table-sm">
+                <thead><tr><th>UserId</th><th>Name</th><th>Username</th><th>Email</th><th>Approval Status</th><th>Created</th><th>Last Login</th></tr></thead>
+                <tbody>
+                @foreach (var u in facultyUsers)
+                {
+                    var isApproved = facultyRoleStatus.ContainsKey(u.UserId) && facultyRoleStatus[u.UserId];
+                    <tr>
+                        <td>@u.UserId</td>
+                        <td>@u.FullName</td>
+                        <td>@u.Username</td>
+                        <td>@u.Email</td>
+                        <td>@(isApproved ? "Approved" : "Pending/Revoked")</td>
+                        <td>@u.CreatedAtUtc.ToLocalTime().ToString("dd MMM yyyy hh:mm tt")</td>
+                        <td>@(u.LastLoginAtUtc.HasValue ? u.LastLoginAtUtc.Value.ToLocalTime().ToString("dd MMM yyyy hh:mm tt") : "-")</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="card p-3">
+        <h5>Guests</h5>
+        <div style="max-height:320px; overflow:auto;">
+            <table class="table table-sm">
+                <thead><tr><th>UserId</th><th>Name</th><th>Username</th><th>Email</th><th>Status</th><th>Created</th><th>Last Login</th></tr></thead>
+                <tbody>
+                @foreach (var u in guestUsers)
+                {
+                    var hasGuestAccess = guestRoleStatus.ContainsKey(u.UserId) && guestRoleStatus[u.UserId];
+                    <tr>
+                        <td>@u.UserId</td>
+                        <td>@u.FullName</td>
+                        <td>@u.Username</td>
+                        <td>@u.Email</td>
+                        <td>@(hasGuestAccess ? "Active" : "Rejected/Inactive")</td>
+                        <td>@u.CreatedAtUtc.ToLocalTime().ToString("dd MMM yyyy hh:mm tt")</td>
+                        <td>@(u.LastLoginAtUtc.HasValue ? u.LastLoginAtUtc.Value.ToLocalTime().ToString("dd MMM yyyy hh:mm tt") : "-")</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

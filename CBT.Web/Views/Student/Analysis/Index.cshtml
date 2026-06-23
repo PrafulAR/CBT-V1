@@ -1,0 +1,171 @@
+@{
+    ViewData["Title"] = "Performance Analysis";
+    var subjectWise = ViewBag.SubjectWise as IEnumerable<dynamic> ?? Enumerable.Empty<dynamic>();
+    var chapterWise = ViewBag.ChapterWise as IEnumerable<dynamic> ?? Enumerable.Empty<dynamic>();
+    var overallCorrect = (int)(ViewBag.OverallCorrect ?? 0);
+    var overallWrong = (int)(ViewBag.OverallWrong ?? 0);
+    var overallUnattempted = (int)(ViewBag.OverallUnattempted ?? 0);
+}
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="mb-0">Performance Analysis</h2>
+        <a href="/student/portal" class="btn btn-outline-secondary">Return to Dashboard</a>
+    </div>
+    <div class="row g-3">
+        <div class="col-lg-6">
+            <div class="card p-3">
+                <h5>Subject-wise</h5>
+                <table class="table table-sm">
+                    <thead><tr><th>Subject</th><th>Attempted</th><th>Correct</th><th>Accuracy %</th></tr></thead>
+                    <tbody>
+                    @foreach (var x in subjectWise)
+                    {
+                        <tr><td>@x.Label</td><td>@x.Attempted</td><td>@x.Correct</td><td>@Math.Round((double)x.Accuracy,2)</td></tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div class="col-lg-6">
+            <div class="card p-3">
+                <h5>Chapter-wise</h5>
+                <table class="table table-sm">
+                    <thead><tr><th>Chapter</th><th>Attempted</th><th>Correct</th><th>Accuracy %</th></tr></thead>
+                    <tbody>
+                    @foreach (var x in chapterWise)
+                    {
+                        <tr><td>@x.Label</td><td>@x.Attempted</td><td>@x.Correct</td><td>@Math.Round((double)x.Accuracy,2)</td></tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div class="col-lg-6">
+            <div class="card p-3">
+                <h5>Subject Accuracy (Bar Chart)</h5>
+                <canvas id="subjectBarChart" width="600" height="280"></canvas>
+            </div>
+        </div>
+        <div class="col-lg-6">
+            <div class="card p-3">
+                <h5>Overall Answer Split (Pie Chart)</h5>
+                <canvas id="overallPieChart" width="600" height="280"></canvas>
+            </div>
+        </div>
+        <div class="col-lg-12">
+            <div class="card p-3">
+                <h5>Chapter Accuracy (Doughnut Chart)</h5>
+                <canvas id="chapterDoughnutChart" width="900" height="320"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    (() => {
+        const subjectRows = [
+            @foreach (var x in subjectWise)
+            {
+                @: { label: @Html.Raw(System.Text.Json.JsonSerializer.Serialize((string)x.Label)), accuracy: @Math.Round((double)x.Accuracy, 2) },
+            }
+        ];
+        const chapterRows = [
+            @foreach (var x in chapterWise)
+            {
+                @: { label: @Html.Raw(System.Text.Json.JsonSerializer.Serialize((string)x.Label)), accuracy: @Math.Round((double)x.Accuracy, 2) },
+            }
+        ];
+
+        const overallRows = [
+            { label: "Correct", value: @overallCorrect, color: "#198754" },
+            { label: "Wrong", value: @overallWrong, color: "#dc3545" },
+            { label: "Unattempted", value: @overallUnattempted, color: "#ffc107" }
+        ];
+
+        function drawBar(canvasId, rows) {
+            const canvas = document.getElementById(canvasId);
+            if (!canvas || rows.length === 0) return;
+            const ctx = canvas.getContext("2d");
+            const w = canvas.width;
+            const h = canvas.height;
+            const pad = 36;
+            const chartH = h - pad * 2;
+            const chartW = w - pad * 2;
+            const max = Math.max(...rows.map(r => r.accuracy), 100);
+            const barW = chartW / Math.max(rows.length, 1) * 0.7;
+            const gap = chartW / Math.max(rows.length, 1) * 0.3;
+
+            ctx.clearRect(0, 0, w, h);
+            ctx.fillStyle = "#6c757d";
+            ctx.font = "12px sans-serif";
+            ctx.fillText("0%", 8, h - pad);
+            ctx.fillText("100%", 4, pad + 4);
+            ctx.strokeStyle = "#dee2e6";
+            ctx.beginPath();
+            ctx.moveTo(pad, pad);
+            ctx.lineTo(pad, h - pad);
+            ctx.lineTo(w - pad, h - pad);
+            ctx.stroke();
+
+            rows.forEach((r, i) => {
+                const x = pad + i * (barW + gap) + gap / 2;
+                const barH = chartH * (r.accuracy / max);
+                const y = h - pad - barH;
+                ctx.fillStyle = "#0d6efd";
+                ctx.fillRect(x, y, barW, barH);
+                ctx.fillStyle = "#111";
+                ctx.font = "11px sans-serif";
+                ctx.fillText(`${r.accuracy}%`, x, y - 4);
+                ctx.fillText(r.label.length > 12 ? r.label.slice(0, 10) + ".." : r.label, x, h - pad + 14);
+            });
+        }
+
+        function drawPie(canvasId, rows, cutoutRatio) {
+            const canvas = document.getElementById(canvasId);
+            if (!canvas || rows.length === 0) return;
+            const ctx = canvas.getContext("2d");
+            const w = canvas.width;
+            const h = canvas.height;
+            const cx = w * 0.33;
+            const cy = h * 0.5;
+            const radius = Math.min(w, h) * 0.32;
+            const total = rows.reduce((s, x) => s + x.value, 0);
+            if (total === 0) return;
+
+            ctx.clearRect(0, 0, w, h);
+            let start = -Math.PI / 2;
+            rows.forEach((r, idx) => {
+                const angle = (r.value / total) * Math.PI * 2;
+                ctx.beginPath();
+                ctx.moveTo(cx, cy);
+                ctx.arc(cx, cy, radius, start, start + angle);
+                ctx.closePath();
+                ctx.fillStyle = r.color || ["#0d6efd", "#6610f2", "#fd7e14", "#20c997", "#dc3545"][idx % 5];
+                ctx.fill();
+                start += angle;
+            });
+
+            if (cutoutRatio > 0) {
+                ctx.beginPath();
+                ctx.fillStyle = "#fff";
+                ctx.arc(cx, cy, radius * cutoutRatio, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            ctx.font = "13px sans-serif";
+            rows.forEach((r, idx) => {
+                const y = 40 + idx * 24;
+                ctx.fillStyle = r.color || ["#0d6efd", "#6610f2", "#fd7e14", "#20c997", "#dc3545"][idx % 5];
+                ctx.fillRect(w * 0.62, y - 10, 12, 12);
+                ctx.fillStyle = "#212529";
+                const pct = total === 0 ? 0 : ((r.value * 100) / total).toFixed(1);
+                ctx.fillText(`${r.label}: ${r.value} (${pct}%)`, w * 0.62 + 18, y);
+            });
+        }
+
+        drawBar("subjectBarChart", subjectRows);
+        drawPie("overallPieChart", overallRows, 0);
+        drawPie("chapterDoughnutChart", chapterRows.map((x, i) => ({ label: x.label, value: x.accuracy, color: ["#0d6efd", "#6610f2", "#fd7e14", "#20c997", "#dc3545", "#198754", "#ffc107", "#6f42c1"][i % 8] })), 0.55);
+    })();
+</script>
+

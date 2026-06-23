@@ -1,0 +1,99 @@
+@model CBT.Web.Data.Entities.Test
+@{
+    ViewData["Title"] = "Run Test";
+}
+<div class="container-fluid py-3">
+    <div class="d-flex justify-content-between align-items-center mb-2">
+        <div>
+            <h4 class="mb-0">Test #@Model.TestId (@Model.Mode)</h4>
+            <div class="text-success fw-semibold">Welcome @User.FindFirst("name")?.Value, ALL THE BEST.</div>
+        </div>
+        <div><strong>Time Left: </strong><span id="timer">--:--</span></div>
+    </div>
+    <div class="row g-3">
+        <div class="col-lg-8">
+            <div class="card p-3">
+                <div class="small text-muted">Question <span id="qNo">0</span></div>
+                <h5 id="qText">Loading...</h5>
+                <div class="mt-2">
+                    <label><input type="radio" name="opt" value="A"> <span id="optA"></span></label><br />
+                    <label><input type="radio" name="opt" value="B"> <span id="optB"></span></label><br />
+                    <label><input type="radio" name="opt" value="C"> <span id="optC"></span></label><br />
+                    <label><input type="radio" name="opt" value="D"> <span id="optD"></span></label>
+                </div>
+                <div class="mt-3 d-flex gap-2">
+                    <button class="btn btn-outline-secondary" id="prevBtn">Previous</button>
+                    <button class="btn btn-outline-secondary" id="nextBtn">Next</button>
+                    <button class="btn btn-warning" id="markBtn">Mark for Review</button>
+                    <button class="btn btn-success" id="saveBtn">Save Answer</button>
+                    <form id="submitForm" method="post" action="/student/exam/@Model.TestId/submit" data-confirm="Are you sure you want to submit the test? You cannot change answers after submitting.">@Html.AntiForgeryToken()<button class="btn btn-danger">Submit Test</button></form>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <div class="card p-3">
+                <div class="mb-2"><strong>Palette</strong></div>
+                <div id="palette" class="d-flex flex-wrap gap-1"></div>
+                <hr />
+                <div>Answered: <span id="answeredCount">0</span></div>
+                <div>Not Answered: <span id="notAnsweredCount">0</span></div>
+                <div>Marked for Review: <span id="markedCount">0</span></div>
+                <div class="small mt-2">
+                    <span class="badge bg-danger">Red</span> Not Attempted
+                    <span class="badge bg-warning text-dark">Yellow</span> Marked
+                    <span class="badge bg-success">Green</span> Answered
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<script>
+let state=null,idx=0,marked=false;
+const testId=@Model.TestId;
+async function loadState(){
+  const r=await fetch(`/student/exam/${testId}/state`); state=await r.json();
+  if(!state.questions||state.questions.length===0){return;}
+  if(idx>=state.questions.length)idx=state.questions.length-1;
+  render();
+}
+function render(){
+  const q=state.questions[idx];
+  document.getElementById('qNo').textContent=q.sequenceNo;
+  document.getElementById('qText').textContent=q.questionText;
+  document.getElementById('optA').textContent=q.optionA;document.getElementById('optB').textContent=q.optionB;document.getElementById('optC').textContent=q.optionC;document.getElementById('optD').textContent=q.optionD;
+  document.querySelectorAll('input[name=opt]').forEach(x=>x.checked=x.value===q.selectedOption);
+  marked=q.markedForReview===true;
+  drawPalette();
+  drawStats();
+}
+function drawPalette(){
+  const p=document.getElementById('palette');p.innerHTML='';
+  state.questions.forEach((q,i)=>{
+    const b=document.createElement('button');b.className='btn btn-sm';b.textContent=q.sequenceNo;
+    if(q.markedForReview)b.classList.add('btn-warning');
+    else if(q.selectedOption)b.classList.add('btn-success');
+    else b.classList.add('btn-danger');
+    b.onclick=()=>{idx=i;render();}; p.appendChild(b);
+  });
+}
+function drawStats(){
+  const ans=state.questions.filter(q=>q.selectedOption&&!q.markedForReview).length;
+  const mark=state.questions.filter(q=>q.markedForReview).length;
+  const na=state.questions.filter(q=>!q.selectedOption&&!q.markedForReview).length;
+  document.getElementById('answeredCount').textContent=ans;document.getElementById('markedCount').textContent=mark;document.getElementById('notAnsweredCount').textContent=na;
+}
+async function save(currentMarked){
+  const q=state.questions[idx];
+  const selected=document.querySelector('input[name=opt]:checked')?.value||null;
+  await fetch(`/student/exam/${testId}/answer`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({testQuestionId:q.testQuestionId,selectedOption:selected,markedForReview:currentMarked})});
+  await loadState();
+}
+document.getElementById('saveBtn').onclick=async()=>{await save(false);}
+document.getElementById('markBtn').onclick=async()=>{await save(true);}
+document.getElementById('prevBtn').onclick=()=>{if(idx>0){idx--;render();}}
+document.getElementById('nextBtn').onclick=()=>{if(idx<state.questions.length-1){idx++;render();}}
+setInterval(async()=>{ if(!state) return; state.remainingSeconds=Math.max(0,state.remainingSeconds-1); const m=Math.floor(state.remainingSeconds/60),s=state.remainingSeconds%60; document.getElementById('timer').textContent=`${m}:${String(s).padStart(2,'0')}`; if(state.remainingSeconds===0){document.getElementById('submitForm').submit();} },1000);
+setInterval(loadState,30000);
+loadState();
+</script>
+

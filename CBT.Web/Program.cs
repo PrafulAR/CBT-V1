@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Security.Claims;
 using CBT.Web.Data;
 using CBT.Web.Data.Entities;
@@ -5,16 +6,37 @@ using CBT.Web.Services;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.EntityFrameworkCore;
+using QuestPDF.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
+// -------------------- FIXED PORT --------------------
+builder.WebHost.UseUrls("http://localhost:5000");
+
+// -------------------- SERVICES --------------------
+
 builder.Services.AddControllersWithViews();
 
+QuestPDF.Settings.License = LicenseType.Community;
+
+// ✅ FIXED SQLITE PATH (VERY IMPORTANT)
+var dbFolder = Path.Combine(
+    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+    "CBTSystem"
+);
+
+Directory.CreateDirectory(dbFolder);
+
+var dbPath = Path.Combine(dbFolder, "cbt.db");
+
 builder.Services.AddDbContext<CbtDbContext>(options =>
-    options.UseSqlServer(builder.Configuration.GetConnectionString("CbtDb")));
+    options.UseSqlite($"Data Source={dbPath}"));
+
+// --------------------
 
 builder.Services.AddSingleton<PasswordService>();
+
+// -------------------- AUTH --------------------
 
 builder.Services
     .AddAuthentication()
@@ -33,7 +55,42 @@ builder.Services
         options.AccessDeniedPath = "/student/login";
         options.SlidingExpiration = true;
         options.ExpireTimeSpan = TimeSpan.FromHours(8);
+    })
+    .AddCookie("UserCookie", options =>
+    {
+        options.Cookie.Name = "CBT.User";
+        options.LoginPath = "/user/login";
+        options.AccessDeniedPath = "/user/login";
+        options.SlidingExpiration = true;
+        options.ExpireTimeSpan = TimeSpan.FromHours(8);
+        options.Events = new CookieAuthenticationEvents
+        {
+            OnRedirectToLogin = context =>
+            {
+                var loginPath = context.Request.Path.StartsWithSegments("/faculty")
+                    ? "/faculty/login"
+                    : context.Request.Path.StartsWithSegments("/guest")
+                        ? "/guest/login"
+                        : "/user/login";
+
+                context.Response.Redirect(loginPath);
+                return Task.CompletedTask;
+            },
+            OnRedirectToAccessDenied = context =>
+            {
+                var loginPath = context.Request.Path.StartsWithSegments("/faculty")
+                    ? "/faculty/login"
+                    : context.Request.Path.StartsWithSegments("/guest")
+                        ? "/guest/login"
+                        : "/user/login";
+
+                context.Response.Redirect(loginPath);
+                return Task.CompletedTask;
+            }
+        };
     });
+
+// -------------------- AUTH POLICIES --------------------
 
 builder.Services.AddAuthorization(options =>
 {
@@ -50,26 +107,85 @@ builder.Services.AddAuthorization(options =>
         p.RequireAuthenticatedUser();
         p.RequireClaim("role", "student");
     });
+
+    options.AddPolicy("GuestOnly", p =>
+    {
+        p.AddAuthenticationSchemes("UserCookie");
+        p.RequireAuthenticatedUser();
+        p.RequireClaim("role", "guest");
+    });
+
+    options.AddPolicy("FacultyOnly", p =>
+    {
+        p.AddAuthenticationSchemes("UserCookie");
+        p.RequireAuthenticatedUser();
+        p.RequireClaim("role", "faculty");
+    });
+
+    options.AddPolicy("FacultyOrAdmin", p =>
+    {
+        p.AddAuthenticationSchemes("AdminCookie", "UserCookie");
+        p.RequireAuthenticatedUser();
+        p.RequireAssertion(ctx =>
+            ctx.User.HasClaim("role", "faculty") ||
+            ctx.User.HasClaim("role", "admin"));
+    });
 });
 
 var app = builder.Build();
 
-// bootstrap: ensure a default admin exists (LAN offline convenience)
+// -------------------- DB INIT --------------------
+
 using (var scope = app.Services.CreateScope())
 {
     try
     {
         var db = scope.ServiceProvider.GetRequiredService<CbtDbContext>();
+
+        db.Database.Migrate();
+
+        var requiredRoles = new[]
+        {
+            new { Code = "ADMIN", Name = "Admin" },
+            new { Code = "STUDENT", Name = "Student" },
+            new { Code = "FACULTY", Name = "Faculty" },
+            new { Code = "GUEST", Name = "Guest" }
+        };
+
+        foreach (var requiredRole in requiredRoles)
+        {
+            var role = await db.Roles.FirstOrDefaultAsync(r => r.RoleCode == requiredRole.Code);
+            if (role is null)
+            {
+                db.Roles.Add(new Role
+                {
+                    RoleCode = requiredRole.Code,
+                    RoleName = requiredRole.Name,
+                    IsActive = true
+                });
+            }
+            else
+            {
+                role.RoleName = requiredRole.Name;
+                role.IsActive = true;
+            }
+        }
+
+        await db.SaveChangesAsync();
+
         var initial = builder.Configuration.GetSection("Bootstrap:InitialAdmin");
         var username = initial.GetValue<string>("Username");
         var password = initial.GetValue<string>("Password");
+
         if (!string.IsNullOrWhiteSpace(username) && !string.IsNullOrWhiteSpace(password))
         {
             var exists = await db.Admins.AnyAsync(a => a.Username == username);
+
             if (!exists)
             {
                 var passwordService = scope.ServiceProvider.GetRequiredService<PasswordService>();
                 var (hash, salt) = passwordService.HashPassword(password);
+
                 db.Admins.Add(new Admin
                 {
                     Username = username,
@@ -79,37 +195,51 @@ using (var scope = app.Services.CreateScope())
                     IsActive = true,
                     CreatedAtUtc = DateTime.UtcNow
                 });
+
                 await db.SaveChangesAsync();
             }
         }
     }
     catch (Exception ex)
     {
-        // If DB isn't created yet, don't crash startup. Admin login will work after schema is applied.
         app.Logger.LogWarning(ex, "Database not ready; skipping bootstrap admin seed.");
     }
 }
 
-// Configure the HTTP request pipeline.
+// -------------------- AUTO OPEN BROWSER --------------------
+
+app.Lifetime.ApplicationStarted.Register(() =>
+{
+    Task.Run(() =>
+    {
+        Thread.Sleep(2000);
+
+        Process.Start(new ProcessStartInfo
+        {
+            FileName = "cmd",
+            Arguments = "/c start http://localhost:5000",
+            CreateNoWindow = true
+        });
+    });
+});
+
+// -------------------- PIPELINE --------------------
+
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Home/Error");
-    // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
     app.UseHsts();
 }
 
-app.UseHttpsRedirection();
 app.UseRouting();
+
+app.UseStaticFiles();
 
 app.UseAuthentication();
 app.UseAuthorization();
 
-app.MapStaticAssets();
-
 app.MapControllerRoute(
     name: "default",
-    pattern: "{controller=Home}/{action=Index}/{id?}")
-    .WithStaticAssets();
-
+    pattern: "{controller=Home}/{action=Index}/{id?}");
 
 app.Run();

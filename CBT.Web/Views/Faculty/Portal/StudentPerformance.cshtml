@@ -1,0 +1,133 @@
+@{
+    ViewData["Title"] = "Student Performance";
+    var student = ViewBag.Student;
+    var results = ViewBag.Results as IEnumerable<dynamic> ?? Enumerable.Empty<dynamic>();
+    var subjectWise = ViewBag.SubjectWise as IEnumerable<dynamic> ?? Enumerable.Empty<dynamic>();
+    var chapterWise = ViewBag.ChapterWise as IEnumerable<dynamic> ?? Enumerable.Empty<dynamic>();
+    var studentCorrect = (int)(ViewBag.StudentCorrect ?? 0);
+    var studentWrong = (int)(ViewBag.StudentWrong ?? 0);
+    var studentUnattempted = (int)(ViewBag.StudentUnattempted ?? 0);
+}
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <h2 class="mb-0">Student Performance</h2>
+            <div class="text-muted">@student.FullName (@student.Username)</div>
+        </div>
+        <a class="btn btn-outline-secondary" href="/faculty/students">Back to Students</a>
+    </div>
+    <div class="row g-3">
+        <div class="col-lg-7">
+            <div class="card p-3">
+                <h5>Allotted Test Results (Scheduled by Admin)</h5>
+                <table class="table table-sm">
+                    <thead><tr><th>Test</th><th>Schedule</th><th>Mode</th><th>Score</th><th>Status</th><th>Correct</th><th>Wrong</th><th>Unattempted</th><th>Report</th></tr></thead>
+                    <tbody>
+                    @foreach (var r in results)
+                    {
+                        <tr>
+                            <td>#@r.TestId</td>
+                            <td>@r.Title</td>
+                            <td>@r.Mode</td>
+                            <td>@r.Score / @r.TotalQuestions</td>
+                            <td><span class="badge @(r.ResultStatus == "Pass" ? "bg-success" : "bg-danger")">@r.ResultStatus</span></td>
+                            <td>@r.CorrectCount</td>
+                            <td>@r.WrongCount</td>
+                            <td>@r.UnattemptedCount</td>
+                            <td>
+                                <a class="btn btn-sm btn-outline-primary" href="/faculty/students/@student.StudentId/tests/@r.TestId/pdf">Download PDF</a>
+                            </td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div class="col-lg-5">
+            <div class="card p-3 mb-3">
+                <h5>Subject-wise Accuracy</h5>
+                <table class="table table-sm">
+                    <thead><tr><th>Subject</th><th>Attempted</th><th>Correct</th><th>Accuracy %</th></tr></thead>
+                    <tbody>
+                    @foreach (var x in subjectWise)
+                    {
+                        <tr><td>@x.Label</td><td>@x.Attempted</td><td>@x.Correct</td><td>@Math.Round((double)x.Accuracy, 2)</td></tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+            <div class="card p-3">
+                <h5>Chapter-wise Accuracy</h5>
+                <table class="table table-sm">
+                    <thead><tr><th>Chapter</th><th>Attempted</th><th>Correct</th><th>Accuracy %</th></tr></thead>
+                    <tbody>
+                    @foreach (var x in chapterWise)
+                    {
+                        <tr><td>@x.Label</td><td>@x.Attempted</td><td>@x.Correct</td><td>@Math.Round((double)x.Accuracy, 2)</td></tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div class="col-lg-6">
+            <div class="card p-3">
+                <h5>Subject Accuracy (Bar Chart)</h5>
+                <canvas id="facultyStudentSubjectBar" width="600" height="280"></canvas>
+            </div>
+        </div>
+        <div class="col-lg-6">
+            <div class="card p-3">
+                <h5>Answer Split (Pie Chart)</h5>
+                <canvas id="facultyStudentAnswerPie" width="600" height="280"></canvas>
+            </div>
+        </div>
+        <div class="col-lg-12">
+            <div class="card p-3">
+                <h5>Chapter Accuracy (Doughnut Chart)</h5>
+                <canvas id="facultyStudentChapterDoughnut" width="900" height="320"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    (() => {
+        const subjectRows = [
+            @foreach (var x in subjectWise)
+            {
+                @: { label: @Html.Raw(System.Text.Json.JsonSerializer.Serialize((string)x.Label)), accuracy: @Math.Round((double)x.Accuracy, 2) },
+            }
+        ];
+        const chapterRows = [
+            @foreach (var x in chapterWise)
+            {
+                @: { label: @Html.Raw(System.Text.Json.JsonSerializer.Serialize((string)x.Label)), accuracy: @Math.Round((double)x.Accuracy, 2) },
+            }
+        ];
+        const answerSplit = [
+            { label: "Correct", value: @studentCorrect, color: "#198754" },
+            { label: "Wrong", value: @studentWrong, color: "#dc3545" },
+            { label: "Unattempted", value: @studentUnattempted, color: "#ffc107" }
+        ];
+
+        function drawBar(canvasId, rows) {
+            const c = document.getElementById(canvasId); if (!c || rows.length === 0) return;
+            const ctx = c.getContext("2d"); const w = c.width, h = c.height, pad = 36, chartH = h - pad * 2, chartW = w - pad * 2;
+            const max = Math.max(...rows.map(r => r.accuracy), 100); const barW = chartW / rows.length * 0.7; const gap = chartW / rows.length * 0.3;
+            ctx.clearRect(0, 0, w, h); ctx.strokeStyle = "#dee2e6"; ctx.beginPath(); ctx.moveTo(pad, pad); ctx.lineTo(pad, h - pad); ctx.lineTo(w - pad, h - pad); ctx.stroke();
+            rows.forEach((r, i) => { const x = pad + i * (barW + gap) + gap / 2; const bh = chartH * (r.accuracy / max); const y = h - pad - bh; ctx.fillStyle = "#0d6efd"; ctx.fillRect(x, y, barW, bh); ctx.fillStyle = "#111"; ctx.font = "11px sans-serif"; ctx.fillText(`${r.accuracy}%`, x, y - 4); ctx.fillText(r.label.length > 12 ? r.label.slice(0, 10) + ".." : r.label, x, h - pad + 14); });
+        }
+        function drawPie(canvasId, rows, cutout) {
+            const c = document.getElementById(canvasId); if (!c || rows.length === 0) return;
+            const ctx = c.getContext("2d"); const w = c.width, h = c.height, cx = w * 0.33, cy = h * 0.5, r = Math.min(w, h) * 0.32; const total = rows.reduce((s, x) => s + x.value, 0); if (total === 0) return;
+            ctx.clearRect(0, 0, w, h); let start = -Math.PI / 2;
+            rows.forEach((row, i) => { const angle = row.value / total * Math.PI * 2; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, r, start, start + angle); ctx.closePath(); ctx.fillStyle = row.color || ["#0d6efd","#6610f2","#fd7e14","#20c997","#dc3545"][i % 5]; ctx.fill(); start += angle; });
+            if (cutout > 0) { ctx.beginPath(); ctx.fillStyle = "#fff"; ctx.arc(cx, cy, r * cutout, 0, Math.PI * 2); ctx.fill(); }
+            ctx.font = "13px sans-serif";
+            rows.forEach((row, i) => { const y = 40 + i * 24; ctx.fillStyle = row.color || ["#0d6efd","#6610f2","#fd7e14","#20c997","#dc3545"][i % 5]; ctx.fillRect(w * 0.62, y - 10, 12, 12); ctx.fillStyle = "#212529"; const pct = ((row.value * 100) / total).toFixed(1); ctx.fillText(`${row.label}: ${row.value} (${pct}%)`, w * 0.62 + 18, y); });
+        }
+        drawBar("facultyStudentSubjectBar", subjectRows);
+        drawPie("facultyStudentAnswerPie", answerSplit, 0);
+        drawPie("facultyStudentChapterDoughnut", chapterRows.map((x, i) => ({ label: x.label, value: x.accuracy, color: ["#0d6efd","#6610f2","#fd7e14","#20c997","#dc3545","#198754","#ffc107","#6f42c1"][i % 8] })), 0.55);
+    })();
+</script>

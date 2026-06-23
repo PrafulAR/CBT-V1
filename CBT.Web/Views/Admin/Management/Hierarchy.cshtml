@@ -1,0 +1,120 @@
+@using CBT.Web.Data.Entities
+@{
+    ViewData["Title"] = "Hierarchy CRUD";
+    var branches = ViewBag.Branches as IEnumerable<Branch> ?? Enumerable.Empty<Branch>();
+    var subjects = ViewBag.Subjects as IEnumerable<Subject> ?? Enumerable.Empty<Subject>();
+    var syllabi = ViewBag.Syllabi as IEnumerable<Syllabus> ?? Enumerable.Empty<Syllabus>();
+    var sections = ViewBag.Sections as IEnumerable<Section> ?? Enumerable.Empty<Section>();
+    var chapters = ViewBag.Chapters as IEnumerable<Chapter> ?? Enumerable.Empty<Chapter>();
+}
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="mb-0">Hierarchy CRUD</h2>
+        <a class="btn btn-outline-secondary" href="/admin/manage">Return to Dashboard</a>
+    </div>
+    @if (TempData["AdminOk"] is string ok)
+    {
+        <div class="alert alert-success">@ok</div>
+    }
+    @if (TempData["AdminError"] is string err)
+    {
+        <div class="alert alert-danger">@err</div>
+    }
+    <div class="card p-3">
+        <form class="mb-2 row g-2 align-items-center" method="post" action="/admin/manage/branch">
+            @Html.AntiForgeryToken()
+            <div class="col-md-2"><label class="form-label fw-semibold mb-0 px-2 py-1 rounded text-white bg-secondary">Branch</label></div>
+            <div class="col-md-10">
+                <div class="input-group"><input class="form-control" name="branchName" placeholder="New Branch" required /><button class="btn btn-primary">Add</button></div>
+            </div>
+        </form>
+        <form class="mb-2 row g-2 align-items-center" method="post" action="/admin/manage/subject">
+            @Html.AntiForgeryToken()
+            <div class="col-md-2"><label class="form-label fw-semibold mb-0 px-2 py-1 rounded text-white bg-secondary">Subject</label></div>
+            <div class="col-md-10">
+                <div class="input-group"><select class="form-select" name="branchId" id="hSubjectBranchId">@foreach(var x in branches){<option value="@x.BranchId">@x.BranchName</option>}</select><input class="form-control" name="subjectName" placeholder="New Subject" required /><button class="btn btn-primary">Add</button></div>
+            </div>
+        </form>
+        <form class="mb-2 row g-2 align-items-center" method="post" action="/admin/manage/syllabus">
+            @Html.AntiForgeryToken()
+            <div class="col-md-2"><label class="form-label fw-semibold mb-0 px-2 py-1 rounded text-white bg-secondary">Syllabus</label></div>
+            <div class="col-md-10">
+                <div class="input-group"><select class="form-select" name="branchId" id="hSyllabusBranchId">@foreach(var x in branches){<option value="@x.BranchId">@x.BranchName</option>}</select><select class="form-select" name="subjectId" id="hSyllabusSubjectId">@foreach(var x in subjects){<option value="@x.SubjectId" data-branch-id="@x.BranchId">@x.SubjectName</option>}</select><input class="form-control" name="syllabusName" placeholder="New Syllabus" required /><button class="btn btn-primary">Add</button></div>
+            </div>
+        </form>
+        <form class="mb-2 row g-2 align-items-center" method="post" action="/admin/manage/section">
+            @Html.AntiForgeryToken()
+            <div class="col-md-2"><label class="form-label fw-semibold mb-0 px-2 py-1 rounded text-white bg-secondary">Section</label></div>
+            <div class="col-md-10">
+                <div class="input-group"><select class="form-select" name="branchId" id="hSectionBranchId">@foreach(var x in branches){<option value="@x.BranchId">@x.BranchName</option>}</select><select class="form-select" name="subjectId" id="hSectionSubjectId">@foreach(var x in subjects){<option value="@x.SubjectId" data-branch-id="@x.BranchId">@x.SubjectName</option>}</select><select class="form-select" name="syllabusId" id="hSectionSyllabusId">@foreach(var x in syllabi){<option value="@x.SyllabusId" data-subject-id="@x.SubjectId">@x.SyllabusName</option>}</select><input class="form-control" name="sectionName" placeholder="New Section" required /><button class="btn btn-primary">Add</button></div>
+            </div>
+        </form>
+        <form class="row g-2 align-items-center" method="post" action="/admin/manage/chapter">
+            @Html.AntiForgeryToken()
+            <div class="col-md-2"><label class="form-label fw-semibold mb-0 px-2 py-1 rounded text-white bg-secondary">Chapter</label></div>
+            <div class="col-md-10">
+                <div class="input-group"><select class="form-select" name="branchId" id="hChapterBranchId">@foreach(var x in branches){<option value="@x.BranchId">@x.BranchName</option>}</select><select class="form-select" name="subjectId" id="hChapterSubjectId">@foreach(var x in subjects){<option value="@x.SubjectId" data-branch-id="@x.BranchId">@x.SubjectName</option>}</select><select class="form-select" name="syllabusId" id="hChapterSyllabusId">@foreach(var x in syllabi){<option value="@x.SyllabusId" data-subject-id="@x.SubjectId">@x.SyllabusName</option>}</select><select class="form-select" name="sectionId" id="hChapterSectionId">@foreach(var x in sections){<option value="@x.SectionId" data-syllabus-id="@x.SyllabusId">@x.SectionName</option>}</select><input class="form-control" name="chapterName" placeholder="New Chapter" required /><button class="btn btn-primary">Add</button></div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    (() => {
+        const subjects = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(subjects.Select(x => new { x.SubjectId, x.SubjectName, x.BranchId })));
+        const syllabi = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(syllabi.Select(x => new { x.SyllabusId, x.SyllabusName, x.SubjectId })));
+        const sections = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(sections.Select(x => new { x.SectionId, x.SectionName, x.SyllabusId })));
+
+        function resetSelect(sel) {
+            if (!sel) return;
+            sel.innerHTML = "";
+        }
+
+        function fillSelect(sel, items, valueKey, textKey, selectedValue) {
+            if (!sel) return;
+            resetSelect(sel);
+            for (const item of items) {
+                const opt = document.createElement("option");
+                opt.value = item[valueKey];
+                opt.textContent = item[textKey];
+                if (selectedValue && String(selectedValue) === String(item[valueKey])) opt.selected = true;
+                sel.appendChild(opt);
+            }
+        }
+
+        function bindChain(branchId, subjectId, syllabusId, sectionId) {
+            const branchSel = document.getElementById(branchId);
+            const subjectSel = document.getElementById(subjectId);
+            const syllabusSel = document.getElementById(syllabusId);
+            const sectionSel = document.getElementById(sectionId);
+            if (!branchSel) return;
+
+            const refreshSubjects = () => {
+                const filtered = subjects.filter(x => String(x.BranchId) === String(branchSel.value));
+                fillSelect(subjectSel, filtered, "SubjectId", "SubjectName");
+                refreshSyllabi();
+            };
+            const refreshSyllabi = () => {
+                if (!syllabusSel || !subjectSel) return;
+                const filtered = syllabi.filter(x => String(x.SubjectId) === String(subjectSel.value));
+                fillSelect(syllabusSel, filtered, "SyllabusId", "SyllabusName");
+                refreshSections();
+            };
+            const refreshSections = () => {
+                if (!sectionSel || !syllabusSel) return;
+                const filtered = sections.filter(x => String(x.SyllabusId) === String(syllabusSel.value));
+                fillSelect(sectionSel, filtered, "SectionId", "SectionName");
+            };
+
+            branchSel.addEventListener("change", refreshSubjects);
+            if (subjectSel) subjectSel.addEventListener("change", refreshSyllabi);
+            if (syllabusSel) syllabusSel.addEventListener("change", refreshSections);
+            refreshSubjects();
+        }
+
+        bindChain("hSyllabusBranchId", "hSyllabusSubjectId");
+        bindChain("hSectionBranchId", "hSectionSubjectId", "hSectionSyllabusId");
+        bindChain("hChapterBranchId", "hChapterSubjectId", "hChapterSyllabusId", "hChapterSectionId");
+    })();
+</script>
+

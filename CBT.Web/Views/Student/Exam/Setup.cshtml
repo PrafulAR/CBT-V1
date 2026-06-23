@@ -1,0 +1,43 @@
+@using CBT.Web.Data.Entities
+@{
+    ViewData["Title"] = "Exam Setup";
+    var subjects = ViewBag.Subjects as IEnumerable<Subject> ?? Enumerable.Empty<Subject>();
+}
+<div class="container py-4">
+    <h2>Start Test</h2>
+    @if (TempData["ExamError"] is string e)
+    {
+        <div class="alert alert-danger">@e</div>
+    }
+    <form method="post" action="/student/exam/start" class="card p-3">
+        @Html.AntiForgeryToken()
+        <div class="row g-3">
+            <div class="col-md-4">
+                <label class="form-label">Mode</label>
+                <select class="form-select" name="mode">
+                    <option value="Exam">Examination</option>
+                    <option value="Learning">Learning</option>
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">Subject (optional)</label>
+                <select class="form-select" name="subjectId">
+                    <option value="">All Subjects</option>
+                    @foreach (var s in subjects) { <option value="@s.SubjectId">@s.SubjectName</option> }
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">Duration</label>
+                <select class="form-select" name="durationMinutes">
+                    <option value="5">5 Minutes</option><option value="15">15 Minutes</option><option value="30">30 Minutes</option><option value="60">1 Hour</option>
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">Questions</label>
+                <input class="form-control" name="totalQuestions" type="number" min="5" max="200" value="20" />
+            </div>
+        </div>
+        <button class="btn btn-primary mt-3">Start Test</button>
+    </form>
+</div>
+

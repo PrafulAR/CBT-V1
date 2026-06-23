@@ -1,0 +1,162 @@
+@model IEnumerable<CBT.Web.Data.Entities.PendingQuestion>
+@using CBT.Web.Data.Entities
+@{
+    ViewData["Title"] = "Guest Dashboard";
+    var branches = ViewBag.Branches as IEnumerable<Branch> ?? Enumerable.Empty<Branch>();
+    var subjects = ViewBag.Subjects as IEnumerable<Subject> ?? Enumerable.Empty<Subject>();
+    var syllabi = ViewBag.Syllabi as IEnumerable<Syllabus> ?? Enumerable.Empty<Syllabus>();
+    var sections = ViewBag.Sections as IEnumerable<Section> ?? Enumerable.Empty<Section>();
+    var chapters = ViewBag.Chapters as IEnumerable<Chapter> ?? Enumerable.Empty<Chapter>();
+}
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <h2 class="mb-0">Guest Dashboard</h2>
+            <div class="text-muted small">Welcome, @User.FindFirst("name")?.Value.</div>
+        </div>
+        <form method="post" action="/user/logout" data-confirm="Are you sure you want to logout?">@Html.AntiForgeryToken()<button class="btn btn-outline-danger">Logout</button></form>
+    </div>
+    @if (TempData["GuestOk"] is string ok)
+    {
+        <div class="alert alert-success">@ok</div>
+    }
+    @if (TempData["GuestError"] is string err)
+    {
+        <div class="alert alert-danger">@err</div>
+    }
+    <div class="card p-3 mb-3">
+        <h5>Upload Question (Pending Approval)</h5>
+        <form method="post" action="/guest/upload-question" data-confirm="Are you sure you want to submit this question for approval?">
+            @Html.AntiForgeryToken()
+            <div class="row g-2">
+                <div class="col-md-4"><select class="form-select" name="branchId" id="gBranchId">@foreach (var b in branches){<option value="@b.BranchId">@b.BranchName</option>}</select></div>
+                <div class="col-md-4"><select class="form-select" name="subjectId" id="gSubjectId">@foreach (var s in subjects){<option value="@s.SubjectId" data-branch-id="@s.BranchId">@s.SubjectName</option>}</select></div>
+                <div class="col-md-4"><select class="form-select" name="syllabusId" id="gSyllabusId">@foreach (var sy in syllabi){<option value="@sy.SyllabusId" data-subject-id="@sy.SubjectId">@sy.SyllabusName</option>}</select></div>
+                <div class="col-md-4"><select class="form-select" name="sectionId" id="gSectionId">@foreach (var sec in sections){<option value="@sec.SectionId" data-syllabus-id="@sec.SyllabusId">@sec.SectionName</option>}</select></div>
+                <div class="col-md-4"><select class="form-select" name="chapterId" id="gChapterId">@foreach (var c in chapters){<option value="@c.ChapterId" data-section-id="@c.SectionId">@c.ChapterName</option>}</select></div>
+                <div class="col-md-4"><input class="form-control" type="number" name="difficultyLevel" min="1" max="5" value="1" /></div>
+                <div class="col-12"><textarea class="form-control" rows="2" name="questionText" placeholder="Question text" required></textarea></div>
+                <div class="col-md-6"><input class="form-control" name="optionA" placeholder="Option A" required /></div>
+                <div class="col-md-6"><input class="form-control" name="optionB" placeholder="Option B" required /></div>
+                <div class="col-md-6"><input class="form-control" name="optionC" placeholder="Option C" required /></div>
+                <div class="col-md-6"><input class="form-control" name="optionD" placeholder="Option D" required /></div>
+                <div class="col-md-4"><input class="form-control" name="correctAnswer" placeholder="A/B/C/D" required /></div>
+            </div>
+            <button class="btn btn-primary mt-2">Submit</button>
+        </form>
+    </div>
+
+    <div class="card p-3 mb-3">
+        <div class="d-flex justify-content-between align-items-center">
+            <h5 class="mb-0">Bulk Upload Questions (CSV)</h5>
+            <a href="/guest/upload-template" class="btn btn-sm btn-outline-primary">Download Template</a>
+        </div>
+        <form method="post" enctype="multipart/form-data" action="/guest/upload-bulk" class="mt-3" data-confirm="Are you sure you want to upload this CSV in bulk?">
+            @Html.AntiForgeryToken()
+            <div class="row g-2">
+                <div class="col-md-4"><select class="form-select" name="branchId" id="gbBranchId">@foreach (var b in branches){<option value="@b.BranchId">@b.BranchName</option>}</select></div>
+                <div class="col-md-4"><select class="form-select" name="subjectId" id="gbSubjectId"></select></div>
+                <div class="col-md-4"><select class="form-select" name="syllabusId" id="gbSyllabusId"></select></div>
+                <div class="col-md-4"><select class="form-select" name="sectionId" id="gbSectionId"></select></div>
+                <div class="col-md-4"><select class="form-select" name="chapterId" id="gbChapterId"></select></div>
+                <div class="col-md-8"><input type="file" class="form-control" name="uploadFile" accept=".csv" required /></div>
+            </div>
+            <button class="btn btn-primary mt-2">Upload Bulk Questions</button>
+        </form>
+    </div>
+
+    <div class="card p-3">
+        <h5>Your Submission Status</h5>
+        <table class="table table-sm">
+            <thead><tr><th>ID</th><th>Question</th><th>Status</th><th>Feedback</th></tr></thead>
+            <tbody>
+            @foreach (var x in Model)
+            {
+                <tr><td>@x.PendingQuestionId</td><td>@x.QuestionText</td><td>@x.Status</td><td>@x.FacultyFeedback</td></tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    (() => {
+        const subjects = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(subjects.Select(x => new { x.SubjectId, x.SubjectName, x.BranchId })));
+        const syllabi = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(syllabi.Select(x => new { x.SyllabusId, x.SyllabusName, x.SubjectId })));
+        const sections = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(sections.Select(x => new { x.SectionId, x.SectionName, x.SyllabusId })));
+        const chapters = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(chapters.Select(x => new { x.ChapterId, x.ChapterName, x.SectionId })));
+
+        const branchSel = document.getElementById("gBranchId");
+        const subjectSel = document.getElementById("gSubjectId");
+        const syllabusSel = document.getElementById("gSyllabusId");
+        const sectionSel = document.getElementById("gSectionId");
+        const chapterSel = document.getElementById("gChapterId");
+        const bulkBranchSel = document.getElementById("gbBranchId");
+        const bulkSubjectSel = document.getElementById("gbSubjectId");
+        const bulkSyllabusSel = document.getElementById("gbSyllabusId");
+        const bulkSectionSel = document.getElementById("gbSectionId");
+        const bulkChapterSel = document.getElementById("gbChapterId");
+        if (!branchSel || !subjectSel || !syllabusSel || !sectionSel || !chapterSel) return;
+
+        function fill(sel, data, val, txt) {
+            sel.innerHTML = "";
+            for (const item of data) {
+                const opt = document.createElement("option");
+                opt.value = item[val];
+                opt.textContent = item[txt];
+                sel.appendChild(opt);
+            }
+        }
+
+        function refreshSubjects() {
+            fill(subjectSel, subjects.filter(x => String(x.BranchId) === String(branchSel.value)), "SubjectId", "SubjectName");
+            refreshSyllabi();
+        }
+
+        function refreshSyllabi() {
+            fill(syllabusSel, syllabi.filter(x => String(x.SubjectId) === String(subjectSel.value)), "SyllabusId", "SyllabusName");
+            refreshSections();
+        }
+
+        function refreshSections() {
+            fill(sectionSel, sections.filter(x => String(x.SyllabusId) === String(syllabusSel.value)), "SectionId", "SectionName");
+            refreshChapters();
+        }
+
+        function refreshChapters() {
+            fill(chapterSel, chapters.filter(x => String(x.SectionId) === String(sectionSel.value)), "ChapterId", "ChapterName");
+        }
+
+        branchSel.addEventListener("change", refreshSubjects);
+        subjectSel.addEventListener("change", refreshSyllabi);
+        syllabusSel.addEventListener("change", refreshSections);
+        sectionSel.addEventListener("change", refreshChapters);
+
+        refreshSubjects();
+
+        if (!bulkBranchSel || !bulkSubjectSel || !bulkSyllabusSel || !bulkSectionSel || !bulkChapterSel) return;
+
+        function refreshBulkSubjects() {
+            fill(bulkSubjectSel, subjects.filter(x => String(x.BranchId) === String(bulkBranchSel.value)), "SubjectId", "SubjectName");
+            refreshBulkSyllabi();
+        }
+        function refreshBulkSyllabi() {
+            fill(bulkSyllabusSel, syllabi.filter(x => String(x.SubjectId) === String(bulkSubjectSel.value)), "SyllabusId", "SyllabusName");
+            refreshBulkSections();
+        }
+        function refreshBulkSections() {
+            fill(bulkSectionSel, sections.filter(x => String(x.SyllabusId) === String(bulkSyllabusSel.value)), "SectionId", "SectionName");
+            refreshBulkChapters();
+        }
+        function refreshBulkChapters() {
+            fill(bulkChapterSel, chapters.filter(x => String(x.SectionId) === String(bulkSectionSel.value)), "ChapterId", "ChapterName");
+        }
+
+        bulkBranchSel.addEventListener("change", refreshBulkSubjects);
+        bulkSubjectSel.addEventListener("change", refreshBulkSyllabi);
+        bulkSyllabusSel.addEventListener("change", refreshBulkSections);
+        bulkSectionSel.addEventListener("change", refreshBulkChapters);
+        refreshBulkSubjects();
+    })();
+</script>
+

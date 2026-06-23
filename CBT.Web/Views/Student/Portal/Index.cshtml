@@ -1,21 +1,70 @@
 @{
     ViewData["Title"] = "Student Portal";
+    var availableSchedules = ViewBag.AvailableSchedules as IEnumerable<CBT.Web.Data.Entities.ScheduledTest> ?? Enumerable.Empty<CBT.Web.Data.Entities.ScheduledTest>();
+    var portalInfo = ViewBag.PortalInfo as string;
 }
 
 <div class="container py-4">
     <div class="d-flex justify-content-between align-items-center mb-3">
         <div>
             <h2 class="mb-0">Student Portal</h2>
-            <div class="text-muted small">Logged in as @User.FindFirst("name")?.Value</div>
+            <div class="text-muted small">Welcome, @User.FindFirst("name")?.Value.</div>
         </div>
-        <form method="post" action="/student/logout">
+        <form method="post" action="/student/logout" data-confirm="Are you sure you want to logout?">
             @Html.AntiForgeryToken()
             <button class="btn btn-outline-danger" type="submit">Logout</button>
         </form>
     </div>
 
     <div class="alert alert-success">
-        Login successful. You can now access Learning Tests, Examinations, Results, and Analysis modules.
+        Login successful. @portalInfo
+    </div>
+    <div class="row g-3">
+        <div class="col-md-4">
+            <div class="card p-3">
+                <h5 class="mb-1">Scheduled Tests</h5>
+                @if (TempData["ExamError"] is string exErr)
+                {
+                    <div class="alert alert-danger p-2 small">@exErr</div>
+                }
+                @if (!availableSchedules.Any())
+                {
+                    <div class="text-muted">No active test schedule at this time.</div>
+                }
+                else
+                {
+                    foreach (var s in availableSchedules)
+                    {
+                        <div class="border rounded p-2 mb-2">
+                            <div><strong>@s.Title</strong></div>
+                            <div class="small text-muted">Duration: @s.DurationMinutes min | Questions: @s.TotalQuestions</div>
+                            <div class="small text-muted">
+                                Window (Local): @s.StartAtUtc.ToLocalTime().ToString("dd MMM yyyy hh:mm tt") - @s.EndAtUtc.ToLocalTime().ToString("dd MMM yyyy hh:mm tt")
+                            </div>
+                            <div class="small text-muted">
+                                UTC: @s.StartAtUtc.ToString("u") - @s.EndAtUtc.ToString("u")
+                            </div>
+                            <form method="post" action="/student/exam/start-scheduled/@s.ScheduledTestId" class="mt-2" data-confirm="Are you sure you want to start this test now?">
+                                @Html.AntiForgeryToken()
+                                <button class="btn btn-primary btn-sm">Take Test</button>
+                            </form>
+                        </div>
+                    }
+                }
+            </div>
+        </div>
+        <div class="col-md-4">
+            <a class="card p-3 text-decoration-none" href="/student/results">
+                <h5 class="mb-1">Results</h5>
+                <div class="text-muted">View score, correct/wrong/unattempted, time taken.</div>
+            </a>
+        </div>
+        <div class="col-md-4">
+            <a class="card p-3 text-decoration-none" href="/student/analysis">
+                <h5 class="mb-1">Performance Analysis</h5>
+                <div class="text-muted">Chapter-wise and subject-wise accuracy trends.</div>
+            </a>
+        </div>
     </div>
 </div>
 

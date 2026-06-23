@@ -23,9 +23,25 @@ public sealed class AuthController : Controller
 
     [HttpGet("register")]
     [AllowAnonymous]
-    public IActionResult Register() => View("~/Views/Student/Auth/Register.cshtml");
+    public async Task<IActionResult> Register()
+    {
+        ViewBag.Branches = await _db.Branches
+            .Where(b => b.IsActive)
+            .OrderBy(b => b.BranchName)
+            .ToListAsync();
+        return View("~/Views/Student/Auth/Register.cshtml");
+    }
 
-    public sealed record RegisterRequest(string FullName, string Username, string Password);
+    public sealed record RegisterRequest(
+        string? RegistrationNo,
+        string FullName,
+        string? Gender,
+        DateTime? DateOfBirth,
+        string? Phone,
+        string? Email,
+        int? BranchId,
+        string Username,
+        string Password);
 
     [HttpPost("register")]
     [AllowAnonymous]
@@ -36,6 +52,7 @@ public sealed class AuthController : Controller
         if (string.IsNullOrWhiteSpace(req.FullName) || string.IsNullOrWhiteSpace(username) || string.IsNullOrWhiteSpace(req.Password))
         {
             ModelState.AddModelError("", "All fields are required.");
+            ViewBag.Branches = await _db.Branches.Where(b => b.IsActive).OrderBy(b => b.BranchName).ToListAsync();
             return View("~/Views/Student/Auth/Register.cshtml");
         }
 
@@ -43,13 +60,31 @@ public sealed class AuthController : Controller
         if (exists)
         {
             ModelState.AddModelError("", "Username already exists.");
+            ViewBag.Branches = await _db.Branches.Where(b => b.IsActive).OrderBy(b => b.BranchName).ToListAsync();
             return View("~/Views/Student/Auth/Register.cshtml");
+        }
+
+        if (req.BranchId.HasValue)
+        {
+            var branchExists = await _db.Branches.AnyAsync(b => b.BranchId == req.BranchId.Value && b.IsActive);
+            if (!branchExists)
+            {
+                ModelState.AddModelError("", "Selected branch is invalid.");
+                ViewBag.Branches = await _db.Branches.Where(b => b.IsActive).OrderBy(b => b.BranchName).ToListAsync();
+                return View("~/Views/Student/Auth/Register.cshtml");
+            }
         }
 
         var (hash, salt) = _passwords.HashPassword(req.Password);
         _db.Students.Add(new CBT.Web.Data.Entities.Student
         {
+            RegistrationNo = string.IsNullOrWhiteSpace(req.RegistrationNo) ? null : req.RegistrationNo.Trim(),
             FullName = req.FullName.Trim(),
+            Gender = string.IsNullOrWhiteSpace(req.Gender) ? null : req.Gender.Trim(),
+            DateOfBirth = req.DateOfBirth.HasValue ? DateOnly.FromDateTime(req.DateOfBirth.Value) : null,
+            Phone = string.IsNullOrWhiteSpace(req.Phone) ? null : req.Phone.Trim(),
+            Email = string.IsNullOrWhiteSpace(req.Email) ? null : req.Email.Trim(),
+            BranchId = req.BranchId,
             Username = username,
             PasswordHash = hash,
             PasswordSalt = salt,
@@ -58,7 +93,7 @@ public sealed class AuthController : Controller
         });
         await _db.SaveChangesAsync();
         TempData["StudentSuccess"] = "Registration successful. Please login.";
-        return RedirectToAction("Login");
+        return Redirect("/student/login");
     }
 
     [HttpGet("login")]

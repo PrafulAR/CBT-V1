@@ -1,0 +1,85 @@
+@{
+    ViewData["Title"] = "Admin Management";
+}
+
+<div class="container py-4 py-lg-5">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <h2 class="mb-0">Admin Management</h2>
+            <div class="text-muted small">Welcome, Admin.</div>
+        </div>
+        <form method="post" action="/admin/logout" data-confirm="Are you sure you want to logout?">
+            @Html.AntiForgeryToken()
+            <button class="btn btn-outline-danger" type="submit">Logout</button>
+        </form>
+    </div>
+
+    <div class="admin-manage-hero mb-4">
+        <span class="home-pill">Control Panel</span>
+        <h1 class="mt-3 mb-2">Administration Modules</h1>
+        <p class="mb-0">
+            Manage hierarchy, question bank operations, review recent entries, and approve faculty requests from this portal.
+        </p>
+    </div>
+
+    @if (TempData["AdminOk"] is string ok)
+    {
+        <div class="alert alert-success">@ok</div>
+    }
+    @if (TempData["AdminError"] is string err)
+    {
+        <div class="alert alert-danger">@err</div>
+    }
+
+    <div class="row g-3 g-lg-4">
+        <div class="col-md-6 col-lg-3">
+            <a class="card p-3 h-100 text-decoration-none admin-module-card" href="/admin/manage/hierarchy">
+                <div class="admin-module-title">Hierarchy CRUD</div>
+                <div class="text-muted">Branch, Subject, Syllabus, Section, Chapter</div>
+            </a>
+        </div>
+        <div class="col-md-6 col-lg-3">
+            <a class="card p-3 h-100 text-decoration-none admin-module-card" href="/admin/manage/question-bank">
+                <div class="admin-module-title">Question Bank + Upload</div>
+                <div class="text-muted">Question CRUD, validation, CSV upload approvals</div>
+            </a>
+        </div>
+        <div class="col-md-6 col-lg-3">
+            <a class="card p-3 h-100 text-decoration-none admin-module-card" href="/admin/manage/recent-questions">
+                <div class="admin-module-title">Recent Questions</div>
+                <div class="text-muted">Review recent entries and remove unwanted questions</div>
+            </a>
+        </div>
+        <div class="col-md-6 col-lg-3">
+            <a class="card p-3 h-100 text-decoration-none admin-module-card" href="/admin/manage/faculty-approval">
+                <div class="admin-module-title">Faculty Approval</div>
+                <div class="text-muted">Approve pending faculty registrations</div>
+            </a>
+        </div>
+        <div class="col-md-6 col-lg-3">
+            <a class="card p-3 h-100 text-decoration-none admin-module-card" href="/admin/manage/guest-approval">
+                <div class="admin-module-title">Guest Approval</div>
+                <div class="text-muted">Approve or reject pending guest registrations</div>
+            </a>
+        </div>
+        <div class="col-md-6 col-lg-3">
+            <a class="card p-3 h-100 text-decoration-none admin-module-card" href="/admin/manage/schedule-tests">
+                <div class="admin-module-title">Schedule Tests</div>
+                <div class="text-muted">Create and control student test schedules</div>
+            </a>
+        </div>
+        <div class="col-md-6 col-lg-3">
+            <a class="card p-3 h-100 text-decoration-none admin-module-card" href="/admin/manage/enrolled-users">
+                <div class="admin-module-title">Enrolled Users</div>
+                <div class="text-muted">View all registered students, faculty, and guests</div>
+            </a>
+        </div>
+        <div class="col-md-6 col-lg-3">
+            <a class="card p-3 h-100 text-decoration-none admin-module-card" href="/admin/manage/settings">
+                <div class="admin-module-title">Settings</div>
+                <div class="text-muted">Files backup and system reset tools</div>
+            </a>
+        </div>
+    </div>
+</div>
+

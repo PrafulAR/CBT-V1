@@ -1,0 +1,163 @@
+@using CBT.Web.Data.Entities
+@{
+    ViewData["Title"] = "Question Bank + Upload";
+    var branches = ViewBag.Branches as IEnumerable<Branch> ?? Enumerable.Empty<Branch>();
+    var subjects = ViewBag.Subjects as IEnumerable<Subject> ?? Enumerable.Empty<Subject>();
+    var syllabi = ViewBag.Syllabi as IEnumerable<Syllabus> ?? Enumerable.Empty<Syllabus>();
+    var sections = ViewBag.Sections as IEnumerable<Section> ?? Enumerable.Empty<Section>();
+    var chapters = ViewBag.Chapters as IEnumerable<Chapter> ?? Enumerable.Empty<Chapter>();
+    var pendingItems = ViewBag.PendingUploadItems as IEnumerable<QuestionUploadItem> ?? Enumerable.Empty<QuestionUploadItem>();
+}
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="mb-0">Question Bank + Bulk Upload</h2>
+        <a class="btn btn-outline-secondary" href="/admin/manage">Return to Dashboard</a>
+    </div>
+    @if (TempData["AdminOk"] is string ok)
+    {
+        <div class="alert alert-success">@ok</div>
+    }
+    @if (TempData["AdminError"] is string err)
+    {
+        <div class="alert alert-danger">@err</div>
+    }
+    <div class="row g-3">
+        <div class="col-12">
+            <div class="card p-3">
+                <h5>Question Bank CRUD + Validation</h5>
+                <form method="post" action="/admin/manage/question">
+                    @Html.AntiForgeryToken()
+                    <div class="row g-2 mb-2">
+                        <div class="col-md-6"><label class="form-label">Branch</label><select class="form-select" id="aBranchId">@foreach(var x in branches){<option value="@x.BranchId">@x.BranchName</option>}</select></div>
+                        <div class="col-md-6"><label class="form-label">Subject</label><select class="form-select" id="aSubjectId"></select></div>
+                        <div class="col-md-6"><label class="form-label">Syllabus</label><select class="form-select" id="aSyllabusId"></select></div>
+                        <div class="col-md-6"><label class="form-label">Section</label><select class="form-select" id="aSectionId"></select></div>
+                        <div class="col-md-12"><label class="form-label">Chapter</label><select class="form-select" name="chapterId" id="aChapterId"></select></div>
+                    </div>
+                    <div class="mb-2"><label class="form-label">Difficulty (1-5)</label><input class="form-control" type="number" min="1" max="5" name="difficultyLevel" value="1" required /></div>
+                    <div class="mb-2"><label class="form-label">Question Text</label><textarea class="form-control" name="questionText" rows="2" required></textarea></div>
+                    <div class="row g-2">
+                        <div class="col-md-6"><input class="form-control" name="optionA" placeholder="Option A" required /></div>
+                        <div class="col-md-6"><input class="form-control" name="optionB" placeholder="Option B" required /></div>
+                        <div class="col-md-6"><input class="form-control" name="optionC" placeholder="Option C" required /></div>
+                        <div class="col-md-6"><input class="form-control" name="optionD" placeholder="Option D" required /></div>
+                    </div>
+                    <div class="mt-2"><label class="form-label">Correct Answer (A/B/C/D)</label><input class="form-control" name="correctAnswer" required /></div>
+                    <button class="btn btn-success mt-3" data-confirm="Are you sure you want to add this question to the Question Bank?">Add Question</button>
+                </form>
+            </div>
+        </div>
+        <div class="col-12">
+            <div class="card p-3">
+                <div class="d-flex justify-content-between align-items-center"><h5 class="mb-0">Bulk Upload (CSV Excel Template)</h5><a href="/admin/manage/upload-template" class="btn btn-sm btn-outline-primary">Download Template</a></div>
+                <form class="mt-3" method="post" enctype="multipart/form-data" action="/admin/manage/upload" data-confirm="Are you sure you want to upload this CSV to Pending Approval?">
+                    @Html.AntiForgeryToken()
+                    <div class="row g-2 mb-2">
+                        <div class="col-md-6"><label class="form-label">Branch</label><select class="form-select form-select-sm" name="branchId" id="uBranchId" required>@foreach(var x in branches){<option value="@x.BranchId">@x.BranchName</option>}</select></div>
+                        <div class="col-md-6"><label class="form-label">Subject</label><select class="form-select form-select-sm" name="subjectId" id="uSubjectId" required></select></div>
+                        <div class="col-md-6"><label class="form-label">Syllabus</label><select class="form-select form-select-sm" name="syllabusId" id="uSyllabusId" required></select></div>
+                        <div class="col-md-6"><label class="form-label">Section</label><select class="form-select form-select-sm" name="sectionId" id="uSectionId" required></select></div>
+                        <div class="col-md-12"><label class="form-label">Chapter</label><select class="form-select form-select-sm" name="chapterId" id="uChapterId" required></select></div>
+                    </div>
+                    <input type="file" class="form-control" name="uploadFile" accept=".csv" required />
+                    <button class="btn btn-primary mt-2">Upload to Pending Approval</button>
+                </form>
+                <hr />
+                <h6>Pending Approval (Uploaded Questions)</h6>
+                <div style="max-height:420px; overflow:auto;">
+                    <table class="table table-sm">
+                        <thead><tr><th>ID</th><th>Question</th><th>Options</th><th>Validation</th><th>Action</th></tr></thead>
+                        <tbody>
+                        @foreach (var item in pendingItems)
+                        {
+                            <tr>
+                                <td>@item.UploadItemId</td>
+                                <td style="min-width:260px">@item.QuestionText</td>
+                                <td style="min-width:260px">
+                                    <div>A: @item.OptionA</div>
+                                    <div>B: @item.OptionB</div>
+                                    <div>C: @item.OptionC</div>
+                                    <div>D: @item.OptionD</div>
+                                    <div><strong>Answer:</strong> @item.CorrectAnswer</div>
+                                </td>
+                                <td>@item.ValidationStatus</td>
+                                <td>
+                                    @if (item.ValidationStatus == "Valid")
+                                    {
+                                        <form method="post" action="/admin/manage/approve-upload-item/@item.UploadItemId" data-confirm="Are you sure you want to approve this uploaded question and add it to the Question Bank?">@Html.AntiForgeryToken()<button class="btn btn-sm btn-success">Approve</button></form>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    (() => {
+        const subjects = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(subjects.Select(x => new { x.SubjectId, x.SubjectName, x.BranchId })));
+        const syllabi = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(syllabi.Select(x => new { x.SyllabusId, x.SyllabusName, x.SubjectId })));
+        const sections = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(sections.Select(x => new { x.SectionId, x.SectionName, x.SyllabusId })));
+        const chapters = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(chapters.Select(x => new { x.ChapterId, x.ChapterName, x.SectionId })));
+
+        function fill(sel, items, valueKey, textKey) {
+            if (!sel) return;
+            const current = sel.value;
+            sel.innerHTML = "";
+            items.forEach(i => {
+                const opt = document.createElement("option");
+                opt.value = i[valueKey];
+                opt.textContent = i[textKey];
+                if (current && String(current) === String(opt.value)) opt.selected = true;
+                sel.appendChild(opt);
+            });
+        }
+
+        function bindHierarchy(branchId, subjectId, syllabusId, sectionId, chapterId) {
+            const branchSel = document.getElementById(branchId);
+            const subjectSel = document.getElementById(subjectId);
+            const syllabusSel = document.getElementById(syllabusId);
+            const sectionSel = document.getElementById(sectionId);
+            const chapterSel = document.getElementById(chapterId);
+            if (!branchSel || !subjectSel || !syllabusSel || !sectionSel || !chapterSel) return;
+
+            const refreshSubjects = () => {
+                const branchValue = branchSel.value;
+                const filtered = subjects.filter(x => !branchValue || String(x.BranchId) === String(branchValue));
+                fill(subjectSel, filtered, "SubjectId", "SubjectName");
+                refreshSyllabi();
+            };
+            const refreshSyllabi = () => {
+                const subjectValue = subjectSel.value;
+                const filtered = syllabi.filter(x => !subjectValue || String(x.SubjectId) === String(subjectValue));
+                fill(syllabusSel, filtered, "SyllabusId", "SyllabusName");
+                refreshSections();
+            };
+            const refreshSections = () => {
+                const syllabusValue = syllabusSel.value;
+                const filtered = sections.filter(x => !syllabusValue || String(x.SyllabusId) === String(syllabusValue));
+                fill(sectionSel, filtered, "SectionId", "SectionName");
+                refreshChapters();
+            };
+            const refreshChapters = () => {
+                const sectionValue = sectionSel.value;
+                const filtered = chapters.filter(x => !sectionValue || String(x.SectionId) === String(sectionValue));
+                fill(chapterSel, filtered, "ChapterId", "ChapterName");
+            };
+
+            branchSel.addEventListener("change", refreshSubjects);
+            subjectSel.addEventListener("change", refreshSyllabi);
+            syllabusSel.addEventListener("change", refreshSections);
+            sectionSel.addEventListener("change", refreshChapters);
+            refreshSubjects();
+        }
+
+        bindHierarchy("aBranchId", "aSubjectId", "aSyllabusId", "aSectionId", "aChapterId");
+        bindHierarchy("uBranchId", "uSubjectId", "uSyllabusId", "uSectionId", "uChapterId");
+    })();
+</script>
+

@@ -1,0 +1,39 @@
+@{
+    ViewData["Title"] = "Faculty Dashboard";
+}
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <h2 class="mb-0">Faculty Dashboard</h2>
+            <div class="text-muted small">Welcome, @User.FindFirst("name")?.Value.</div>
+        </div>
+        <form method="post" action="/user/logout" data-confirm="Are you sure you want to logout?">@Html.AntiForgeryToken()<button class="btn btn-outline-danger">Logout</button></form>
+    </div>
+
+    <div class="row g-3">
+        <div class="col-md-6 col-lg-3">
+            <a class="card p-3 h-100 text-decoration-none" href="/faculty/pending">
+                <h6 class="mb-1">Question Approval</h6>
+                <div class="text-muted small">Approve/reject pending guest questions.</div>
+            </a>
+        </div>
+        <div class="col-md-6 col-lg-3">
+            <a class="card p-3 h-100 text-decoration-none" href="/faculty/student-access">
+                <h6 class="mb-1">Student Access Control</h6>
+                <div class="text-muted small">Revoke or restore student login access.</div>
+            </a>
+        </div>
+        <div class="col-md-6 col-lg-3">
+            <a class="card p-3 h-100 text-decoration-none" href="/faculty/students">
+                <h6 class="mb-1">Student Results & Analysis</h6>
+                <div class="text-muted small">Open enrolled students and inspect individual performance.</div>
+            </a>
+        </div>
+        <div class="col-md-6 col-lg-3">
+            <a class="card p-3 h-100 text-decoration-none" href="/faculty/overall-performance">
+                <h6 class="mb-1">Overall Test Performance</h6>
+                <div class="text-muted small">View aggregate outcomes across allotted tests.</div>
+            </a>
+        </div>
+    </div>
+</div>

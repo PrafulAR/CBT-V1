@@ -1,0 +1,66 @@
+@using CBT.Web.Data.Entities
+@{
+    ViewData["Title"] = "Guest Approval";
+    var pendingGuestUsers = ViewBag.PendingGuestUsers as IEnumerable<UserAccount> ?? Enumerable.Empty<UserAccount>();
+    var activeGuestUsers = ViewBag.ActiveGuestUsers as IEnumerable<UserAccount> ?? Enumerable.Empty<UserAccount>();
+}
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="mb-0">Guest Approval</h2>
+        <a class="btn btn-outline-secondary" href="/admin/manage">Return to Dashboard</a>
+    </div>
+    @if (TempData["AdminOk"] is string ok)
+    {
+        <div class="alert alert-success">@ok</div>
+    }
+    @if (TempData["AdminError"] is string err)
+    {
+        <div class="alert alert-danger">@err</div>
+    }
+    <div class="card p-3">
+        <h5>Guest Registrations Pending Approval</h5>
+        <div style="max-height:420px; overflow:auto;">
+            <table class="table table-sm">
+                <thead><tr><th>UserId</th><th>Name</th><th>Username</th><th>Action</th></tr></thead>
+                <tbody>
+                @foreach (var u in pendingGuestUsers)
+                {
+                    <tr>
+                        <td>@u.UserId</td>
+                        <td>@u.FullName</td>
+                        <td>@u.Username</td>
+                        <td class="d-flex gap-2">
+                            <form method="post" action="/admin/manage/approve-guest/@u.UserId" data-confirm="Are you sure you want to approve this guest user?">@Html.AntiForgeryToken()<button class="btn btn-sm btn-success">Approve Guest</button></form>
+                            <form method="post" action="/admin/manage/reject-guest/@u.UserId" data-confirm="Are you sure you want to reject this guest user? This will remove their access.">@Html.AntiForgeryToken()<button class="btn btn-sm btn-outline-danger">Reject Guest</button></form>
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <div class="card p-3 mt-3">
+        <h5>Approved Guests (Can Login)</h5>
+        <div style="max-height:420px; overflow:auto;">
+            <table class="table table-sm">
+                <thead><tr><th>UserId</th><th>Name</th><th>Username</th><th>Action</th></tr></thead>
+                <tbody>
+                @foreach (var u in activeGuestUsers)
+                {
+                    <tr>
+                        <td>@u.UserId</td>
+                        <td>@u.FullName</td>
+                        <td>@u.Username</td>
+                        <td>
+                            <form method="post" action="/admin/manage/revoke-guest/@u.UserId" data-confirm="Are you sure you want to revoke access for this approved guest?">
+                                @Html.AntiForgeryToken()
+                                <button class="btn btn-sm btn-outline-danger">Revoke Access</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

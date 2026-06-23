@@ -1,0 +1,103 @@
+@using CBT.Web.Data.Entities
+@{
+    ViewData["Title"] = "Recent Questions";
+    var questions = ViewBag.RecentQuestions as IEnumerable<Question> ?? Enumerable.Empty<Question>();
+    var branches = ViewBag.Branches as IEnumerable<Branch> ?? Enumerable.Empty<Branch>();
+    var subjects = ViewBag.Subjects as IEnumerable<Subject> ?? Enumerable.Empty<Subject>();
+    var syllabi = ViewBag.Syllabi as IEnumerable<Syllabus> ?? Enumerable.Empty<Syllabus>();
+    var sections = ViewBag.Sections as IEnumerable<Section> ?? Enumerable.Empty<Section>();
+    var chapters = ViewBag.Chapters as IEnumerable<Chapter> ?? Enumerable.Empty<Chapter>();
+
+    var branchMap = branches.ToDictionary(x => x.BranchId, x => x.BranchName);
+    var subjectMap = subjects.ToDictionary(x => x.SubjectId, x => x);
+    var syllabusMap = syllabi.ToDictionary(x => x.SyllabusId, x => x);
+    var sectionMap = sections.ToDictionary(x => x.SectionId, x => x);
+    var chapterMap = chapters.ToDictionary(x => x.ChapterId, x => x);
+}
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="mb-0">Recent Questions</h2>
+        <a class="btn btn-outline-secondary" href="/admin/manage">Return to Dashboard</a>
+    </div>
+    @if (TempData["AdminOk"] is string ok)
+    {
+        <div class="alert alert-success">@ok</div>
+    }
+    @if (TempData["AdminError"] is string err)
+    {
+        <div class="alert alert-danger">@err</div>
+    }
+    <div class="card p-3">
+        <div style="max-height:520px; overflow:auto;">
+            <table class="table table-sm">
+                <thead><tr><th>ID</th><th>Question</th><th>Options</th><th>Hierarchy</th><th>Status</th><th>Actions</th></tr></thead>
+                <tbody>
+                @foreach (var q in questions)
+                {
+                    string hierarchyText = "-";
+                    if (chapterMap.TryGetValue(q.ChapterId, out var ch)
+                        && sectionMap.TryGetValue(ch.SectionId, out var sec)
+                        && syllabusMap.TryGetValue(sec.SyllabusId, out var syl)
+                        && subjectMap.TryGetValue(syl.SubjectId, out var sub))
+                    {
+                        var branchName = branchMap.TryGetValue(sub.BranchId, out var bname) ? bname : "-";
+                        hierarchyText = $"{branchName} / {sub.SubjectName} / {syl.SyllabusName} / {sec.SectionName} / {ch.ChapterName}";
+                    }
+                    <tr>
+                        <td>@q.QuestionId</td>
+                        <td style="min-width:260px">
+                            <div class="fw-semibold">@q.QuestionText</div>
+                            <details class="mt-2">
+                                <summary class="small text-muted">Update (only if not used in exams)</summary>
+                                <form method="post" action="/admin/manage/question/@q.QuestionId/update" class="mt-2">
+                                    @Html.AntiForgeryToken()
+                                    <div class="row g-2">
+                                        <div class="col-md-12">
+                                            <label class="form-label small mb-1">Question Text</label>
+                                            <textarea class="form-control form-control-sm" name="questionText" rows="2" required>@q.QuestionText</textarea>
+                                        </div>
+                                        <div class="col-md-6"><input class="form-control form-control-sm" name="optionA" value="@q.OptionA" required /></div>
+                                        <div class="col-md-6"><input class="form-control form-control-sm" name="optionB" value="@q.OptionB" required /></div>
+                                        <div class="col-md-6"><input class="form-control form-control-sm" name="optionC" value="@q.OptionC" required /></div>
+                                        <div class="col-md-6"><input class="form-control form-control-sm" name="optionD" value="@q.OptionD" required /></div>
+                                        <div class="col-md-4">
+                                            <label class="form-label small mb-1">Correct (A/B/C/D)</label>
+                                            <input class="form-control form-control-sm" name="correctAnswer" value="@q.CorrectAnswer" required />
+                                        </div>
+                                        <div class="col-md-4">
+                                            <label class="form-label small mb-1">Difficulty (1-5)</label>
+                                            <input class="form-control form-control-sm" type="number" min="1" max="5" name="difficultyLevel" value="@q.DifficultyLevel" required />
+                                        </div>
+                                        <div class="col-md-4 d-flex align-items-end">
+                                            <button class="btn btn-sm btn-outline-primary w-100" data-confirm="Are you sure you want to update this question?">Update</button>
+                                        </div>
+                                    </div>
+                                </form>
+                            </details>
+                        </td>
+                        <td style="min-width:260px">
+                            <div>A: @q.OptionA</div>
+                            <div>B: @q.OptionB</div>
+                            <div>C: @q.OptionC</div>
+                            <div>D: @q.OptionD</div>
+                            <div class="mt-1"><strong>Correct:</strong> @q.CorrectAnswer</div>
+                        </td>
+                        <td style="min-width:260px">
+                            <span class="small text-muted">@hierarchyText</span>
+                        </td>
+                        <td>@(q.IsActive ? "Active" : "Disabled")</td>
+                        <td class="d-flex gap-2">
+                            @if (q.IsActive)
+                            {
+                                <form method="post" action="/admin/manage/question/@q.QuestionId/deactivate" data-confirm="Are you sure you want to remove this question from future exams?">@Html.AntiForgeryToken()<button class="btn btn-sm btn-outline-warning">Remove from Exams</button></form>
+                            }
+                            <form method="post" action="/admin/manage/question/@q.QuestionId/delete" data-confirm="Are you sure you want to delete this question? This cannot be undone.">@Html.AntiForgeryToken()<button class="btn btn-sm btn-outline-danger">Delete</button></form>
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+

@@ -2,52 +2,51 @@
     ViewData["Title"] = "Admin Dashboard";
 }
 
-<div class="container py-4">
+<div class="container py-4 py-lg-5">
     <div class="d-flex justify-content-between align-items-center mb-3">
         <div>
             <h2 class="mb-0">Admin Dashboard</h2>
-            <div class="text-muted small">Welcome, @User.FindFirst("name")?.Value</div>
+            <div class="text-muted small">Welcome, Admin.</div>
         </div>
-        <form method="post" action="/admin/logout">
+        <form method="post" action="/admin/logout" data-confirm="Are you sure you want to logout?">
             @Html.AntiForgeryToken()
             <button class="btn btn-outline-danger" type="submit">Logout</button>
         </form>
     </div>
 
+    <div class="admin-hero mb-4">
+        <span class="home-pill">Administrator Control Center</span>
+        <h1 class="mt-3 mb-2">CBT Administration Portal</h1>
+        <p class="mb-0">
+            Manage hierarchy, question bank operations, faculty approvals, and core system workflows from a centralized dashboard.
+        </p>
+    </div>
+
     <div class="row g-3">
-        <div class="col-md-6 col-lg-4">
-            <div class="card h-100 shadow-sm">
-                <div class="card-body">
-                    <h5 class="card-title">Hierarchy</h5>
-                    <p class="card-text text-muted mb-2">Branch → Subject → Syllabus → Section → Chapter</p>
-                    <span class="badge text-bg-secondary">CRUD next</span>
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm admin-action-card h-100">
+                <div class="card-body p-4">
+                    <div class="admin-card-kicker">Primary Action</div>
+                    <h4 class="mb-2">Open Admin Management</h4>
+                    <p class="text-muted mb-3">
+                        Access the admin portal modules for hierarchy CRUD, question bank and upload operations,
+                        recent questions review, and faculty approval.
+                    </p>
+                    <div class="d-flex flex-wrap gap-2">
+                        <a class="btn btn-auth text-white" href="/admin/manage">Go to Admin Management</a>
+                        <a class="btn btn-outline-secondary" href="/admin/manage/settings">Settings</a>
+                    </div>
                 </div>
             </div>
         </div>
-        <div class="col-md-6 col-lg-4">
-            <div class="card h-100 shadow-sm">
-                <div class="card-body">
-                    <h5 class="card-title">Question Bank</h5>
-                    <p class="card-text text-muted mb-2">Add/edit/delete questions, validate before approve.</p>
-                    <span class="badge text-bg-secondary">CRUD next</span>
-                </div>
-            </div>
-        </div>
-        <div class="col-md-6 col-lg-4">
-            <div class="card h-100 shadow-sm">
-                <div class="card-body">
-                    <h5 class="card-title">Bulk Upload</h5>
-                    <p class="card-text text-muted mb-2">Excel template → upload → pending approval → approve.</p>
-                    <span class="badge text-bg-secondary">Upload next</span>
-                </div>
-            </div>
-        </div>
-        <div class="col-md-6 col-lg-4">
-            <div class="card h-100 shadow-sm">
-                <div class="card-body">
-                    <h5 class="card-title">Backup / Restore</h5>
-                    <p class="card-text text-muted mb-2">Admin-only DB backup and restore operations.</p>
-                    <span class="badge text-bg-secondary">Host-only next</span>
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm admin-summary-card h-100">
+                <div class="card-body p-4">
+                    <div class="admin-card-kicker">Session</div>
+                    <div class="admin-summary-label">Logged in as</div>
+                    <div class="admin-summary-value">Admin</div>
+                    <div class="admin-summary-label mt-3">Role</div>
+                    <div class="admin-summary-value">Administrator</div>
                 </div>
             </div>
         </div>

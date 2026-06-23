@@ -1,45 +1,93 @@
 ﻿@{
     ViewData["Title"] = "CBT System";
+    var homeCompname = (ViewBag.HomeCompname as string) ?? "Computer Based Test (CBT) System v1.0";
+    var homeTagline = (ViewBag.HomeTagline as string) ?? "LAN Ready - Offline CBT Platform";
+    var homeImagePath = ViewBag.HomeImagePath as string;
+    var homeTitleImagePath = ViewBag.HomeTitleImagePath as string;
 }
 
-<div class="container py-4">
-    <div class="p-4 p-md-5 mb-4 rounded-3 bg-body-tertiary border">
-        <div class="container-fluid py-3">
-            <h1 class="display-6 mb-2">Computer Based Test (CBT) System v1.0</h1>
-            <p class="mb-0 text-muted">Offline LAN CBT portal (Admin / Learning / Examination / Results / Analysis).</p>
+<div class="container py-4 py-lg-5">
+    <div class="home-hero mb-4">
+        <div class="home-branding">
+            <div class="home-brand-logo-wrap">
+                @if (!string.IsNullOrWhiteSpace(homeImagePath))
+                {
+                    <img src="@homeImagePath" alt="Organization logo" class="home-brand-logo" />
+                }
+                else
+                {
+                    <div class="home-brand-logo-placeholder">Logo Space</div>
+                }
+            </div>
+            <div class="home-brand-title-box">
+                <!-- <div class="home-brand-title-label">Title Space</div> -->
+                @if (!string.IsNullOrWhiteSpace(homeTitleImagePath))
+                {
+                    <img src="@homeTitleImagePath" alt="Organization title image" class="home-brand-title-image" />
+                }
+                else
+                {
+                    <div class="home-brand-title-text">Title Space</div>
+                }
+            </div>
         </div>
+        <span class="home-pill">@homeTagline</span>
+        <h1 class="mt-3 mb-2">Computer Based Test (CBT) System v1.0</h1>
+        <p class="mb-0">
+            Centralized test management for institutes and training centers with dedicated modules for
+            administration, learning, examinations, results, and performance analytics.
+        </p>
     </div>
 
-    <div class="row g-3">
-        <div class="col-md-4">
-            <div class="card h-100 shadow-sm">
+    <div class="row g-3 g-lg-4">
+        <div class="col-md-6 col-xl-4">
+            <div class="card h-100 shadow-sm border-0 home-module-card">
                 <div class="card-body">
-                    <h5 class="card-title">Administrator Menu</h5>
-                    <p class="card-text text-muted">Manage hierarchy, question bank, approvals, backup/restore.</p>
-                    <a class="btn btn-primary" href="/admin/login">Admin Login</a>
+                    <div class="home-module-title">Administrator Menu</div>
+                    <p class="card-text text-muted">Manage branch hierarchy, question bank, approvals, and system controls.</p>
+                    <a class="btn btn-auth text-white" href="/admin/login">Open Admin Login</a>
                 </div>
             </div>
         </div>
-        <div class="col-md-4">
-            <div class="card h-100 shadow-sm">
+        <div class="col-md-6 col-xl-4">
+            <div class="card h-100 shadow-sm border-0 home-module-card">
                 <div class="card-body">
-                    <h5 class="card-title">Student / Learning Menu</h5>
-                    <p class="card-text text-muted">Register, login and take self-paced learning tests.</p>
+                    <div class="home-module-title">Student / Learning Menu</div>
+                    <p class="card-text text-muted">Register students, login securely, and start self-paced learning tests.</p>
                     <div class="d-flex gap-2">
                         <a class="btn btn-outline-primary" href="/student/register">Register</a>
-                        <a class="btn btn-primary" href="/student/login">Student Login</a>
+                        <a class="btn btn-auth text-white" href="/student/login">Student Login</a>
                     </div>
                 </div>
             </div>
         </div>
-        <div class="col-md-4">
-            <div class="card h-100 shadow-sm">
+        <div class="col-md-6 col-xl-4">
+            <div class="card h-100 shadow-sm border-0 home-module-card">
                 <div class="card-body">
-                    <h5 class="card-title">Examination / Results / Analysis</h5>
-                    <p class="card-text text-muted">Start exams, view results and analytics (after login).</p>
-                    <span class="badge text-bg-secondary">Coming next modules</span>
+                    <div class="home-module-title">Guest Portal</div>
+                    <p class="card-text text-muted">Guests can register/login, upload questions, and track approval status.</p>
+                    <div class="d-flex gap-2">
+                        <a class="btn btn-outline-primary" href="/guest/register">Guest Register</a>
+                        <a class="btn btn-auth text-white" href="/guest/login">Guest Login</a>
+                    </div>
                 </div>
             </div>
         </div>
+        <div class="col-md-6 col-xl-4">
+            <div class="card h-100 shadow-sm border-0 home-module-card">
+                <div class="card-body">
+                    <div class="home-module-title">Faculty Portal</div>
+                    <p class="card-text text-muted">Faculty can login, review guest submissions, and approve/reject questions.</p>
+                    <div class="d-flex gap-2">
+                        <a class="btn btn-outline-primary" href="/faculty/register">Faculty Register</a>
+                        <a class="btn btn-auth text-white" href="/faculty/login">Faculty Login</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="home-note mt-4">
+        <strong>Quick Start:</strong> Admin login to configure hierarchy and question bank first, then register students and start tests.
     </div>
 </div>

@@ -1,0 +1,31 @@
+@model IEnumerable<dynamic>
+@{
+    ViewData["Title"] = "Results";
+}
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-2">
+        <h2 class="mb-0">Test History</h2>
+        <div class="d-flex gap-2">
+            <a href="/student/portal" class="btn btn-outline-secondary">Return to Dashboard</a>
+            <a href="/student/analysis" class="btn btn-outline-primary">Performance Analysis</a>
+        </div>
+    </div>
+    <table class="table table-striped">
+        <thead><tr><th>Test</th><th>Mode</th><th>Started</th><th>Score</th><th>Result</th><th>Correct</th><th>Wrong</th><th>Unattempted</th><th>Time</th></tr></thead>
+        <tbody>
+        @foreach (var r in Model)
+        {
+            var totalQuestions = (int)r.CorrectCount + (int)r.WrongCount + (int)r.UnattemptedCount;
+            var percentage = totalQuestions == 0 ? 0 : ((double)r.Score * 100.0 / totalQuestions);
+            var isPass = percentage >= 36.0;
+            <tr>
+                <td><a href="/student/results/@r.TestId">#@r.TestId</a></td>
+                <td>@r.Mode</td><td>@r.StartedAtUtc</td><td>@r.Score</td>
+                <td><span class="badge @(isPass ? "bg-success" : "bg-danger")">@(isPass ? "Pass" : "Fail")</span></td>
+                <td>@r.CorrectCount</td><td>@r.WrongCount</td><td>@r.UnattemptedCount</td><td>@r.TimeTakenSeconds s</td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>
+

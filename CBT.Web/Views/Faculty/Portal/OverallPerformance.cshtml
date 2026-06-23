@@ -1,0 +1,125 @@
+@{
+    ViewData["Title"] = "Overall Performance";
+    var overall = ViewBag.Overall;
+    var schedulePerformance = ViewBag.SchedulePerformance as IEnumerable<dynamic> ?? Enumerable.Empty<dynamic>();
+    var studentAttemptStatus = ViewBag.StudentAttemptStatus as IEnumerable<dynamic> ?? Enumerable.Empty<dynamic>();
+    var passCount = (int)(ViewBag.PassCount ?? 0);
+    var failCount = (int)(ViewBag.FailCount ?? 0);
+    var pendingCount = (int)(ViewBag.PendingCount ?? 0);
+}
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="mb-0">Overall Test Performance</h2>
+        <a class="btn btn-outline-secondary" href="/faculty/dashboard">Return to Dashboard</a>
+    </div>
+    <div class="row g-3 mb-3">
+        <div class="col-md-3"><div class="card p-3"><div class="text-muted small">Total Submitted Tests</div><div class="h5 mb-0">@((overall?.TotalTests ?? 0))</div></div></div>
+        <div class="col-md-3"><div class="card p-3"><div class="text-muted small">Average Score</div><div class="h5 mb-0">@Math.Round((double)(overall?.AvgScore ?? 0), 2)</div></div></div>
+        <div class="col-md-3"><div class="card p-3"><div class="text-muted small">Average Correct</div><div class="h5 mb-0">@Math.Round((double)(overall?.AvgCorrect ?? 0), 2)</div></div></div>
+        <div class="col-md-3"><div class="card p-3"><div class="text-muted small">Average Wrong</div><div class="h5 mb-0">@Math.Round((double)(overall?.AvgWrong ?? 0), 2)</div></div></div>
+    </div>
+
+    <div class="card p-3">
+        <h5>Schedule-wise Performance</h5>
+        <table class="table table-sm">
+            <thead><tr><th>Schedule</th><th>Title</th><th>Attempts</th><th>Average Score</th><th>Average Correct</th></tr></thead>
+            <tbody>
+            @foreach (var r in schedulePerformance)
+            {
+                <tr>
+                    <td>#@r.ScheduledTestId</td>
+                    <td>@r.Title</td>
+                    <td>@r.Attempts</td>
+                    <td>@Math.Round((double)r.AvgScore, 2)</td>
+                    <td>@Math.Round((double)r.AvgCorrect, 2)</td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+
+    <div class="row g-3 mt-1">
+        <div class="col-lg-6">
+            <div class="card p-3">
+                <h5>Schedule Average Score (Bar Chart)</h5>
+                <canvas id="facultyOverallScheduleBar" width="600" height="280"></canvas>
+            </div>
+        </div>
+        <div class="col-lg-6">
+            <div class="card p-3">
+                <h5>Result Status Distribution (Pie Chart)</h5>
+                <canvas id="facultyOverallStatusPie" width="600" height="280"></canvas>
+            </div>
+        </div>
+        <div class="col-lg-12">
+            <div class="card p-3">
+                <h5>Schedule Attempts Share (Doughnut Chart)</h5>
+                <canvas id="facultyOverallAttemptDoughnut" width="900" height="320"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <div class="card p-3 mt-3">
+        <h5>Students Who Took Allotted Tests (Result Status)</h5>
+        <div style="max-height:420px; overflow:auto;">
+            <table class="table table-sm">
+                <thead><tr><th>Schedule</th><th>Student</th><th>Username</th><th>Test</th><th>Score</th><th>Result Status</th><th>Started</th></tr></thead>
+                <tbody>
+                @foreach (var row in studentAttemptStatus)
+                {
+                    var percent = row.TotalQuestions == 0 ? 0 : (row.Score * 100.0 / row.TotalQuestions);
+                    <tr>
+                        <td>#@row.ScheduledTestId - @row.ScheduleTitle</td>
+                        <td>@row.FullName</td>
+                        <td>@row.Username</td>
+                        <td>#@row.TestId</td>
+                        <td>@row.Score / @row.TotalQuestions (@Math.Round((double)percent, 2)%)</td>
+                        <td>
+                            <span class="badge @(row.ResultStatus == "Pass" ? "bg-success" : row.ResultStatus == "Fail" ? "bg-danger" : "bg-secondary")">
+                                @row.ResultStatus
+                            </span>
+                        </td>
+                        <td>@row.StartedAtUtc</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+    (() => {
+        const scheduleRows = [
+            @foreach (var r in schedulePerformance)
+            {
+                @: { label: @Html.Raw(System.Text.Json.JsonSerializer.Serialize((string)r.Title)), avgScore: @Math.Round((double)r.AvgScore, 2), attempts: @r.Attempts },
+            }
+        ];
+        const statusRows = [
+            { label: "Pass", value: @passCount, color: "#198754" },
+            { label: "Fail", value: @failCount, color: "#dc3545" },
+            { label: "Pending", value: @pendingCount, color: "#6c757d" }
+        ];
+
+        function drawBar(canvasId, rows) {
+            const c = document.getElementById(canvasId); if (!c || rows.length === 0) return;
+            const ctx = c.getContext("2d"); const w = c.width, h = c.height, pad = 36, chartH = h - pad * 2, chartW = w - pad * 2;
+            const max = Math.max(...rows.map(r => r.avgScore), 1); const barW = chartW / rows.length * 0.7; const gap = chartW / rows.length * 0.3;
+            ctx.clearRect(0, 0, w, h); ctx.strokeStyle = "#dee2e6"; ctx.beginPath(); ctx.moveTo(pad, pad); ctx.lineTo(pad, h - pad); ctx.lineTo(w - pad, h - pad); ctx.stroke();
+            rows.forEach((r, i) => { const x = pad + i * (barW + gap) + gap / 2; const bh = chartH * (r.avgScore / max); const y = h - pad - bh; ctx.fillStyle = "#0d6efd"; ctx.fillRect(x, y, barW, bh); ctx.fillStyle = "#111"; ctx.font = "11px sans-serif"; ctx.fillText(`${r.avgScore}`, x, y - 4); ctx.fillText(r.label.length > 12 ? r.label.slice(0, 10) + ".." : r.label, x, h - pad + 14); });
+        }
+        function drawPie(canvasId, rows, cutout) {
+            const c = document.getElementById(canvasId); if (!c || rows.length === 0) return;
+            const ctx = c.getContext("2d"); const w = c.width, h = c.height, cx = w * 0.33, cy = h * 0.5, r = Math.min(w, h) * 0.32; const total = rows.reduce((s, x) => s + x.value, 0); if (total === 0) return;
+            ctx.clearRect(0, 0, w, h); let start = -Math.PI / 2;
+            rows.forEach((row, i) => { const angle = row.value / total * Math.PI * 2; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, r, start, start + angle); ctx.closePath(); ctx.fillStyle = row.color || ["#0d6efd","#6610f2","#fd7e14","#20c997","#dc3545"][i % 5]; ctx.fill(); start += angle; });
+            if (cutout > 0) { ctx.beginPath(); ctx.fillStyle = "#fff"; ctx.arc(cx, cy, r * cutout, 0, Math.PI * 2); ctx.fill(); }
+            ctx.font = "13px sans-serif";
+            rows.forEach((row, i) => { const y = 40 + i * 24; ctx.fillStyle = row.color || ["#0d6efd","#6610f2","#fd7e14","#20c997","#dc3545"][i % 5]; ctx.fillRect(w * 0.62, y - 10, 12, 12); ctx.fillStyle = "#212529"; const pct = ((row.value * 100) / total).toFixed(1); ctx.fillText(`${row.label}: ${row.value} (${pct}%)`, w * 0.62 + 18, y); });
+        }
+        drawBar("facultyOverallScheduleBar", scheduleRows);
+        drawPie("facultyOverallStatusPie", statusRows, 0);
+        drawPie("facultyOverallAttemptDoughnut", scheduleRows.map((x, i) => ({ label: x.label, value: x.attempts, color: ["#0d6efd","#6610f2","#fd7e14","#20c997","#dc3545","#198754","#ffc107","#6f42c1"][i % 8] })), 0.55);
+    })();
+</script>

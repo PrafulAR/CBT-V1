@@ -51,7 +51,7 @@ public sealed class AuthController : Controller
 
         var identity = new ClaimsIdentity(claims, "AdminCookie");
         await HttpContext.SignInAsync("AdminCookie", new ClaimsPrincipal(identity));
-        return RedirectToAction("Index", "Dashboard");
+        return Redirect("/admin/manage");
     }
 
     [HttpPost("logout")]

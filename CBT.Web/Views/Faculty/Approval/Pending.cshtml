@@ -1,0 +1,96 @@
+@model IEnumerable<CBT.Web.Data.Entities.PendingQuestion>
+@{
+    ViewData["Title"] = "Faculty Pending Questions";
+    var branchMap = ViewBag.BranchMap as IDictionary<int, string> ?? new Dictionary<int, string>();
+    var subjectMap = ViewBag.SubjectMap as IDictionary<int, string> ?? new Dictionary<int, string>();
+    var syllabusMap = ViewBag.SyllabusMap as IDictionary<int, string> ?? new Dictionary<int, string>();
+    var sectionMap = ViewBag.SectionMap as IDictionary<int, string> ?? new Dictionary<int, string>();
+    var chapterNameMap = ViewBag.ChapterNameMap as IDictionary<int, string> ?? new Dictionary<int, string>();
+    var chapterToSectionMap = ViewBag.ChapterToSectionMap as IDictionary<int, int> ?? new Dictionary<int, int>();
+    var sectionToSyllabusMap = ViewBag.SectionToSyllabusMap as IDictionary<int, int> ?? new Dictionary<int, int>();
+    var syllabusToSubjectMap = ViewBag.SyllabusToSubjectMap as IDictionary<int, int> ?? new Dictionary<int, int>();
+    var subjectToBranchMap = ViewBag.SubjectToBranchMap as IDictionary<int, int> ?? new Dictionary<int, int>();
+}
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="mb-0">Faculty Approval Queue</h2>
+        <div class="d-flex gap-2">
+            <a class="btn btn-outline-secondary" href="/faculty/dashboard">Return to Dashboard</a>
+                <form method="post" action="/user/logout" data-confirm="Are you sure you want to logout?">@Html.AntiForgeryToken()<button class="btn btn-outline-danger">Logout</button></form>
+        </div>
+    </div>
+
+    <div class="card p-3">
+        <table class="table table-sm">
+            <thead><tr><th>ID</th><th>Question</th><th>Hierarchy</th><th>Options</th><th>Action</th></tr></thead>
+            <tbody>
+            @foreach (var q in Model)
+            {
+                var chapterName = "-";
+                var sectionName = "-";
+                var syllabusName = "-";
+                var subjectName = "-";
+                var branchName = "-";
+                if (chapterNameMap.ContainsKey(q.ChapterId))
+                {
+                    chapterName = chapterNameMap[q.ChapterId];
+                    var secId = chapterToSectionMap.ContainsKey(q.ChapterId) ? chapterToSectionMap[q.ChapterId] : 0;
+                    if (sectionMap.ContainsKey(secId))
+                    {
+                        sectionName = sectionMap[secId];
+                    }
+                    if (sectionToSyllabusMap.ContainsKey(secId))
+                    {
+                        var sylId = sectionToSyllabusMap[secId];
+                        if (syllabusMap.ContainsKey(sylId)) syllabusName = syllabusMap[sylId];
+                        if (syllabusToSubjectMap.ContainsKey(sylId))
+                        {
+                            var subId = syllabusToSubjectMap[sylId];
+                            if (subjectMap.ContainsKey(subId)) subjectName = subjectMap[subId];
+                            if (subjectToBranchMap.ContainsKey(subId))
+                            {
+                                var brId = subjectToBranchMap[subId];
+                                if (branchMap.ContainsKey(brId)) branchName = branchMap[brId];
+                            }
+                        }
+                    }
+                }
+                <tr>
+                    <td>@q.PendingQuestionId</td>
+                    <td style="min-width:260px">@q.QuestionText</td>
+                    <td style="min-width:280px">
+                        <div><strong>Branch:</strong> @branchName</div>
+                        <div><strong>Subject:</strong> @subjectName</div>
+                        <div><strong>Syllabus:</strong> @syllabusName</div>
+                        <div><strong>Section:</strong> @sectionName</div>
+                        <div><strong>Chapter:</strong> @chapterName</div>
+                    </td>
+                    <td style="min-width:260px">
+                        <div>A: @q.OptionA</div><div>B: @q.OptionB</div><div>C: @q.OptionC</div><div>D: @q.OptionD</div>
+                        <div><strong>Correct:</strong> @q.CorrectAnswer</div>
+                    </td>
+                    <td style="min-width:320px">
+                        <form method="post" action="/faculty/approve/@q.PendingQuestionId" class="mb-2" data-confirm="Are you sure you want to approve this question? It will move to the Question Bank.">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="questionText" value="@q.QuestionText" />
+                            <input type="hidden" name="optionA" value="@q.OptionA" />
+                            <input type="hidden" name="optionB" value="@q.OptionB" />
+                            <input type="hidden" name="optionC" value="@q.OptionC" />
+                            <input type="hidden" name="optionD" value="@q.OptionD" />
+                            <input type="hidden" name="correctAnswer" value="@q.CorrectAnswer" />
+                            <input type="hidden" name="difficultyLevel" value="@q.DifficultyLevel" />
+                            <button class="btn btn-sm btn-success">Approve</button>
+                        </form>
+                        <form method="post" action="/faculty/reject/@q.PendingQuestionId" data-confirm="Are you sure you want to reject this question?">
+                            @Html.AntiForgeryToken()
+                            <input class="form-control form-control-sm mb-1" name="feedback" placeholder="Optional feedback" />
+                            <button class="btn btn-sm btn-outline-danger">Reject</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</div>
+

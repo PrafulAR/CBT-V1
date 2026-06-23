@@ -1,0 +1,269 @@
+@using CBT.Web.Data.Entities
+@{
+    ViewData["Title"] = "Schedule Tests";
+    var branches = ViewBag.Branches as IEnumerable<Branch> ?? Enumerable.Empty<Branch>();
+    var subjects = ViewBag.Subjects as IEnumerable<Subject> ?? Enumerable.Empty<Subject>();
+    var chapters = ViewBag.Chapters as IEnumerable<Chapter> ?? Enumerable.Empty<Chapter>();
+    var syllabi = ViewBag.Syllabi as IEnumerable<Syllabus> ?? Enumerable.Empty<Syllabus>();
+    var sections = ViewBag.Sections as IEnumerable<Section> ?? Enumerable.Empty<Section>();
+    var schedules = ViewBag.ScheduledTests as IEnumerable<ScheduledTest> ?? Enumerable.Empty<ScheduledTest>();
+    var syllabusMap = syllabi.ToDictionary(x => x.SyllabusId, x => x.SyllabusName);
+    var sectionMap = sections.ToDictionary(x => x.SectionId, x => x.SectionName);
+    var subjectMap = subjects.ToDictionary(x => x.SubjectId, x => x.SubjectName);
+    var chapterMap = chapters.ToDictionary(x => x.ChapterId, x => x.ChapterName);
+    var branchMap = branches.ToDictionary(x => x.BranchId, x => x.BranchName);
+}
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="mb-0">Schedule Tests</h2>
+        <a class="btn btn-outline-secondary" href="/admin/manage">Return to Dashboard</a>
+    </div>
+    <div class="alert alert-info py-2 small">
+        Current system time: @DateTime.Now.ToString("dd MMM yyyy HH:mm")
+    </div>
+    <div class="row g-3">
+        <div class="col-lg-5">
+            <div class="card p-3">
+                <h5>Create Schedule</h5>
+                <form method="post" action="/admin/manage/schedule-test" data-confirm="Are you sure you want to schedule this test?">
+                    @Html.AntiForgeryToken()
+                    <div class="mb-2"><label class="form-label">Title</label><input class="form-control" name="title" required /></div>
+                    <div class="alert alert-info py-2 small">Select multiple options from each dropdown. Selected items will appear comma-separated.</div>
+
+                    <div class="mb-2">
+                        <label class="form-label">Branches (multiple)</label>
+                        <div class="dropdown w-100">
+                            <input class="form-control" id="branchText" readonly data-bs-toggle="dropdown" aria-expanded="false" placeholder="All Branches" />
+                            <div class="dropdown-menu p-2 w-100" id="branchMenu" style="max-height:220px; overflow:auto;"></div>
+                        </div>
+                        <div id="branchHidden"></div>
+                    </div>
+
+                    <div class="mb-2">
+                        <label class="form-label">Subjects (multiple)</label>
+                        <div class="dropdown w-100">
+                            <input class="form-control" id="subjectText" readonly data-bs-toggle="dropdown" aria-expanded="false" placeholder="All Subjects" />
+                            <div class="dropdown-menu p-2 w-100" id="subjectMenu" style="max-height:220px; overflow:auto;"></div>
+                        </div>
+                        <div id="subjectHidden"></div>
+                    </div>
+
+                    <div class="mb-2">
+                        <label class="form-label">Syllabi (multiple)</label>
+                        <div class="dropdown w-100">
+                            <input class="form-control" id="syllabusText" readonly data-bs-toggle="dropdown" aria-expanded="false" placeholder="All Syllabi" />
+                            <div class="dropdown-menu p-2 w-100" id="syllabusMenu" style="max-height:220px; overflow:auto;"></div>
+                        </div>
+                        <div id="syllabusHidden"></div>
+                    </div>
+
+                    <div class="mb-2">
+                        <label class="form-label">Sections (multiple)</label>
+                        <div class="dropdown w-100">
+                            <input class="form-control" id="sectionText" readonly data-bs-toggle="dropdown" aria-expanded="false" placeholder="All Sections" />
+                            <div class="dropdown-menu p-2 w-100" id="sectionMenu" style="max-height:220px; overflow:auto;"></div>
+                        </div>
+                        <div id="sectionHidden"></div>
+                    </div>
+
+                    <div class="mb-2">
+                        <label class="form-label">Chapters (multiple)</label>
+                        <div class="dropdown w-100">
+                            <input class="form-control" id="chapterText" readonly data-bs-toggle="dropdown" aria-expanded="false" placeholder="All Chapters" />
+                            <div class="dropdown-menu p-2 w-100" id="chapterMenu" style="max-height:260px; overflow:auto;"></div>
+                        </div>
+                        <div id="chapterHidden"></div>
+                    </div>
+                    <div class="mb-2"><label class="form-label">Duration</label><select class="form-select" name="durationMinutes"><option value="5">5</option><option value="15">15</option><option value="30">30</option><option value="60">60</option></select></div>
+                    <div class="mb-2"><label class="form-label">Total Questions</label><input class="form-control" type="number" min="5" max="200" name="totalQuestions" value="20" required /></div>
+                    <div class="mb-2"><label class="form-label">Start (System Time)</label><input class="form-control" type="datetime-local" name="startAtUtc" required /></div>
+                    <div class="mb-2"><label class="form-label">End (System Time)</label><input class="form-control" type="datetime-local" name="endAtUtc" required /></div>
+                    <button class="btn btn-primary mt-2">Schedule Test</button>
+                </form>
+            </div>
+        </div>
+        <div class="col-lg-7">
+            <div class="card p-3">
+                <h5>Scheduled Tests</h5>
+                <div style="max-height:420px; overflow:auto;">
+                    <table class="table table-sm">
+                        <thead><tr><th>ID</th><th>Title</th><th>Filter</th><th>Window (System Time)</th><th>Status</th><th></th></tr></thead>
+                        <tbody>
+                        @foreach (var s in schedules)
+                        {
+            var branchName = s.BranchId.HasValue && branchMap.ContainsKey(s.BranchId.Value) ? branchMap[s.BranchId.Value] : "Multiple/All Branches";
+            var subjectName = s.SubjectId.HasValue && subjectMap.ContainsKey(s.SubjectId.Value) ? subjectMap[s.SubjectId.Value] : "Multiple/All Subjects";
+            var syllabusName = s.SyllabusId.HasValue && syllabusMap.ContainsKey(s.SyllabusId.Value) ? syllabusMap[s.SyllabusId.Value] : "Multiple/All Syllabi";
+            var sectionName = s.SectionId.HasValue && sectionMap.ContainsKey(s.SectionId.Value) ? sectionMap[s.SectionId.Value] : "Multiple/All Sections";
+            var chapterName = s.ChapterId.HasValue && chapterMap.ContainsKey(s.ChapterId.Value) ? chapterMap[s.ChapterId.Value] : "Multiple/All Chapters";
+                            <tr>
+                                <td>@s.ScheduledTestId</td>
+                                <td>@s.Title</td>
+                                <td><span class="small text-muted">@branchName | @subjectName | @syllabusName | @sectionName | @chapterName</span></td>
+                                <td>@s.StartAtUtc.ToLocalTime().ToString("dd MMM yyyy HH:mm") - @s.EndAtUtc.ToLocalTime().ToString("dd MMM yyyy HH:mm")</td>
+                                <td>@(s.IsActive ? "Active" : "Inactive")</td>
+                                <td>
+                                    @if (s.IsActive)
+                                    {
+                                        <form method="post" action="/admin/manage/schedule-test/@s.ScheduledTestId/deactivate">
+                                            @Html.AntiForgeryToken()
+                                            <button class="btn btn-sm btn-outline-danger" data-confirm="Are you sure you want to deactivate this scheduled test?">Deactivate</button>
+                                        </form>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    (() => {
+        const branchText = document.getElementById("branchText");
+        const subjectText = document.getElementById("subjectText");
+        const syllabusText = document.getElementById("syllabusText");
+        const sectionText = document.getElementById("sectionText");
+        const chapterText = document.getElementById("chapterText");
+
+        const branchMenu = document.getElementById("branchMenu");
+        const subjectMenu = document.getElementById("subjectMenu");
+        const syllabusMenu = document.getElementById("syllabusMenu");
+        const sectionMenu = document.getElementById("sectionMenu");
+        const chapterMenu = document.getElementById("chapterMenu");
+
+        const branchHidden = document.getElementById("branchHidden");
+        const subjectHidden = document.getElementById("subjectHidden");
+        const syllabusHidden = document.getElementById("syllabusHidden");
+        const sectionHidden = document.getElementById("sectionHidden");
+        const chapterHidden = document.getElementById("chapterHidden");
+
+        if (!branchText || !subjectText || !syllabusText || !sectionText || !chapterText) return;
+        if (!branchMenu || !subjectMenu || !syllabusMenu || !sectionMenu || !chapterMenu) return;
+        if (!branchHidden || !subjectHidden || !syllabusHidden || !sectionHidden || !chapterHidden) return;
+
+        const branchOptions = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(branches.Select(x => new { value = x.BranchId, text = x.BranchName })));
+        const subjectOptions = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(subjects.Select(x => new { value = x.SubjectId, text = x.SubjectName, branchId = x.BranchId })));
+        const syllabusOptions = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(syllabi.Select(x => new { value = x.SyllabusId, text = x.SyllabusName, subjectId = x.SubjectId })));
+        const sectionOptions = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(sections.Select(x => new { value = x.SectionId, text = x.SectionName, syllabusId = x.SyllabusId })));
+        const chapterOptions = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(chapters.Select(x => new { value = x.ChapterId, text = x.ChapterName, sectionId = x.SectionId })));
+
+        const state = {
+            branches: new Set(),
+            subjects: new Set(),
+            syllabi: new Set(),
+            sections: new Set(),
+            chapters: new Set()
+        };
+
+        function setHidden(container, name, set) {
+            container.innerHTML = "";
+            Array.from(set).forEach(v => {
+                const input = document.createElement("input");
+                input.type = "hidden";
+                input.name = name;
+                input.value = v;
+                container.appendChild(input);
+            });
+        }
+
+        function setText(input, label, options, set) {
+            const selected = options.filter(x => set.has(String(x.value))).map(x => x.text);
+            input.value = selected.length === 0 ? `All ${label}` : selected.join(", ");
+        }
+
+        function renderMenu(menuEl, options, selectedSet, onChange) {
+            menuEl.innerHTML = "";
+            if (options.length === 0) {
+                const empty = document.createElement("div");
+                empty.className = "text-muted small px-2 py-1";
+                empty.textContent = "No items available for current selection.";
+                menuEl.appendChild(empty);
+                return;
+            }
+            options.forEach(opt => {
+                const id = `cb_${menuEl.id}_${opt.value}`;
+                const row = document.createElement("div");
+                row.className = "form-check";
+                row.innerHTML = `
+                    <input class="form-check-input" type="checkbox" id="${id}">
+                    <label class="form-check-label" for="${id}">${opt.text}</label>
+                `;
+                const cb = row.querySelector("input");
+                cb.checked = selectedSet.has(String(opt.value));
+                cb.addEventListener("change", () => {
+                    const key = String(opt.value);
+                    if (cb.checked) selectedSet.add(key);
+                    else selectedSet.delete(key);
+                    onChange();
+                });
+                menuEl.appendChild(row);
+            });
+        }
+
+        function filterSubjects() {
+            if (state.branches.size === 0) return subjectOptions;
+            return subjectOptions.filter(x => state.branches.has(String(x.branchId)));
+        }
+        function filterSyllabi() {
+            if (state.subjects.size === 0) return syllabusOptions;
+            return syllabusOptions.filter(x => state.subjects.has(String(x.subjectId)));
+        }
+        function filterSections() {
+            if (state.syllabi.size === 0) return sectionOptions;
+            return sectionOptions.filter(x => state.syllabi.has(String(x.syllabusId)));
+        }
+        function filterChapters() {
+            if (state.sections.size === 0) return chapterOptions;
+            return chapterOptions.filter(x => state.sections.has(String(x.sectionId)));
+        }
+
+        function prune(set, allowedOptions) {
+            const allowed = new Set(allowedOptions.map(x => String(x.value)));
+            Array.from(set).forEach(v => {
+                if (!allowed.has(String(v))) set.delete(v);
+            });
+        }
+
+        function refreshAll() {
+            // Branches
+            renderMenu(branchMenu, branchOptions, state.branches, refreshAll);
+            setHidden(branchHidden, "branchIds", state.branches);
+            setText(branchText, "Branches", branchOptions, state.branches);
+
+            // Subjects
+            const subj = filterSubjects();
+            prune(state.subjects, subj);
+            renderMenu(subjectMenu, subj, state.subjects, refreshAll);
+            setHidden(subjectHidden, "subjectIds", state.subjects);
+            setText(subjectText, "Subjects", subj, state.subjects);
+
+            // Syllabi
+            const syl = filterSyllabi();
+            prune(state.syllabi, syl);
+            renderMenu(syllabusMenu, syl, state.syllabi, refreshAll);
+            setHidden(syllabusHidden, "syllabusIds", state.syllabi);
+            setText(syllabusText, "Syllabi", syl, state.syllabi);
+
+            // Sections
+            const sec = filterSections();
+            prune(state.sections, sec);
+            renderMenu(sectionMenu, sec, state.sections, refreshAll);
+            setHidden(sectionHidden, "sectionIds", state.sections);
+            setText(sectionText, "Sections", sec, state.sections);
+
+            // Chapters
+            const ch = filterChapters();
+            prune(state.chapters, ch);
+            renderMenu(chapterMenu, ch, state.chapters, refreshAll);
+            setHidden(chapterHidden, "chapterIds", state.chapters);
+            setText(chapterText, "Chapters", ch, state.chapters);
+        }
+
+        refreshAll();
+    })();
+</script>
+
